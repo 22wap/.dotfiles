@@ -52,3 +52,9 @@ alias iphone-cast='uxplay -n "Arthur-PC" -vs waylandsink'
 [ -n "$HERDR_ENV" ] && export PI_FORCE_IMAGE_PROTOCOL=kitty
 
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv zsh)"
+
+# >>> omp profile alias: omp4s >>>
+omp4s() {
+    command omp --profile=studio4s "$@"
+}
+# <<< omp profile alias: omp4s <<<
