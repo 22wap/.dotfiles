@@ -17,6 +17,7 @@ Personal dotfiles managed with [GNU Stow](https://www.gnu.org/software/stow/).
 | `omp` | OMP `models.yml` (custom providers, e.g. `eduvia`). API keys are read at runtime from `~/.secrets/*.env`, never committed. | all |
 | `karabiner` | Karabiner-Elements key remappings | macOS |
 | `hypr` | Hyprland personal configs — Lua overrides (bindings, input, look'n'feel) + `hyprsunset.conf` | Linux (Omarchy) |
+| `2pilote` | Commande vocale [2pilote](https://github.com/arthurnbr/2pilote) : `config.toml`, liaisons `hypr.lua` (F10 = parler), actions vocales perso `actions.d/` (shell, macros, agents qui modifient ces dotfiles). Projets et sites privés dans `~/.secrets/2pilote/`. Vérifier : `2pilote config check`. | Linux (Omarchy) |
 | `keyd` | System-wide key remapping (Alt+HJKL → arrows). Not stowed — `setup-arch.sh` deploys `keyd/default.conf` to `/etc/keyd/` and enables the daemon. | Linux |
 
 ## New machine setup

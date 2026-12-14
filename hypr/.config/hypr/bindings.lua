@@ -49,3 +49,12 @@ end
 -- (overrides Omarchy's default Background switcher on that key).
 hl.unbind("SUPER + CTRL + SPACE")
 o.bind("SUPER + CTRL + SPACE", "Wallpaper Engine picker", "omarchy-we omatrix")
+
+-- 2pilote (commande vocale) : F10 maintenu = parler, Super+Alt+P/Entrée/Échap/O/H.
+-- Les liaisons vivent dans le paquet stow `2pilote` (~/.config/2pilote/hypr.lua) ;
+-- sans le binaire 2pilote, ce fichier ne fait rien.
+package.loaded["2pilote.hypr"] = nil
+local ok_2pilote, err_2pilote = pcall(require, "2pilote.hypr")
+if not ok_2pilote and not tostring(err_2pilote):find("not found", 1, true) then
+  hl.notification.create({ text = "2pilote.hypr: " .. tostring(err_2pilote), timeout = 8000 })
+end
