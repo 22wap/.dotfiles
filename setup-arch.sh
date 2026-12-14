@@ -396,7 +396,8 @@ if [ "$IS_OMARCHY" = 1 ] && command -v gh >/dev/null 2>&1 && gh auth status >/de
     if gh release download --repo arthurnbr/2pilote --pattern '2pilote_*_linux_amd64.tar.gz' --dir "$TMP2P"; then
       tar -C "$TMP2P" -xzf "$TMP2P"/2pilote_*_linux_amd64.tar.gz
       mkdir -p "$HOME/.local"
-      cp -r "$TMP2P"/2pilote_*_linux_amd64/{bin,lib,share} "$HOME/.local/"
+      # --remove-destination: never write into a running binary or a mapped .so.
+      cp -r --remove-destination "$TMP2P"/2pilote_*_linux_amd64/{bin,lib,share} "$HOME/.local/"
     else
       echo "==> 2pilote: release download failed — build it: git clone git@github.com:arthurnbr/2pilote && make -C 2pilote install"
     fi
