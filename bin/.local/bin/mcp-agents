@@ -50,9 +50,21 @@ if command -v uvx >/dev/null 2>&1 || [ -x "$HOME/.local/bin/uvx" ]; then
   HAS_UVX=1
 fi
 
-# ── 1. OMP (~/.omp/agent/mcp.json) ─────────────────────────────────────────────
+# ── 1. OMP (~/.omp/agent/mcp.json + tous les profils ~/.omp/profiles/*/agent/) ──
 OMP_MCP="$HOME/.omp/agent/mcp.json"
 ensure_mcp_json "$OMP_MCP"
+
+QMD_BIN="$(command -v qmd 2>/dev/null || true)"
+if [ -z "$QMD_BIN" ]; then
+  for cand in "$HOME/.local/bin/qmd" "$HOME/.bun/bin/qmd"; do
+    if [ -x "$cand" ]; then QMD_BIN="$cand"; break; fi
+  done
+fi
+
+if [ -n "$QMD_BIN" ]; then
+  apply_jq "$OMP_MCP" --arg q "$QMD_BIN" \
+    '.mcpServers.qmd = {type:"stdio", command:$q, args:["mcp"]}'
+fi
 
 for srv in dolibarr vikunja discord; do
   script="$HOME/.claude/mcp-servers/$srv/server.mjs"
@@ -78,6 +90,23 @@ apply_jq "$OMP_MCP" \
    | .mcpServers.cloudinary = {type:"http", url:"https://asset-management.mcp.cloudinary.com/mcp",
      headers:{"cloudinary-url":"!sed -n '\''s/^CLOUDINARY_URL=//p'\'' \"$HOME/.secrets/cloudinary.env\""}}'
 
+# Propager qmd (+ AGENTS.md et skills si absents) dans tous les profils OMP (~/.omp/profiles/*)
+for pdir in "$HOME/.omp/profiles"/*/agent; do
+  [ -d "$pdir" ] || continue
+  pmcp="$pdir/mcp.json"
+  ensure_mcp_json "$pmcp"
+  if [ -n "$QMD_BIN" ]; then
+    apply_jq "$pmcp" --arg q "$QMD_BIN" \
+      '.mcpServers.qmd = {type:"stdio", command:$q, args:["mcp"]}'
+  fi
+  if [ ! -e "$pdir/AGENTS.md" ] && [ -e "$HOME/.omp/agent/AGENTS.md" ]; then
+    ln -sfn "$HOME/.omp/agent/AGENTS.md" "$pdir/AGENTS.md"
+  fi
+  if [ ! -e "$pdir/skills" ] && [ -d "$HOME/.claude/skills" ]; then
+    ln -sfn "$HOME/.claude/skills" "$pdir/skills"
+  fi
+done
+
 # ── 2. Antigravity (~/.gemini/config/mcp_config.json) ──────────────────────────
 # Schema Antigravity : pas de clé "type" ; command/args (stdio) ou url/headers (Streamable HTTP).
 AGY_MCP="$HOME/.gemini/config/mcp_config.json"
@@ -98,6 +127,11 @@ fi
 if [ "$HAS_UVX" -eq 1 ] && [ -f "$HOME/.claude/mcp-servers/google/launch.sh" ]; then
   apply_jq "$AGY_MCP" --arg s "$HOME/.claude/mcp-servers/google/launch.sh" \
     '.mcpServers.google = {command:"bash", args:[$s]}'
+fi
+
+if [ -n "$QMD_BIN" ]; then
+  apply_jq "$AGY_MCP" --arg q "$QMD_BIN" \
+    '.mcpServers.qmd = {command:$q, args:["mcp"]}'
 fi
 
 if [ -d "$HOME/.agents/skills/reverse-engineer-anything" ]; then

@@ -153,6 +153,12 @@ if [ -d "$SEAFILE_2BRAIN_DIR" ]; then
 fi
 mkdir -p "$HOME/2brain-scratch"   # local, jamais synchronisé (travail jetable des agents)
 
+# qmd (RAG hybride local pour 2brain + Drive Seafile hors secrets) avant mcp-agents.
+if [ -x "$DOTFILES_DIR/bin/.local/bin/qmd-setup" ]; then
+  echo "==> Setting up qmd (local RAG index)..."
+  "$DOTFILES_DIR/bin/.local/bin/qmd-setup" || true
+fi
+
 # MCP servers for OMP and Antigravity (reads ~/.secrets for HTTP headers).
 if [ -x "$DOTFILES_DIR/bin/.local/bin/mcp-agents" ]; then
   echo "==> Registering MCP servers (OMP & Antigravity)..."

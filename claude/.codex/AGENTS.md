@@ -13,8 +13,10 @@ Arthur a une **mémoire persistante**, synchronisée sur toutes ses machines et 
 - fin de session → `raw/sessions/` ;
 - décision → `decisions/` ;
 - fait durable → la note de l'entité ou du projet ;
-- leçon → `inbox/proposals/` ;
+- leçon → section « Appris / pièges » de la session (intégrée par le rêve autonome) ou `lessons/` si explicite ;
 - livrable → `projects/<slug>/reports/`.
+
+**Recherche sémantique (RAG local `qmd`) :** utilise d'abord le MCP `qmd` (outils `query` avec `lex`/`vec`/`hyde` + `filter`, `get`, `multi_get`, `status`, `metadata`) — ou la CLI `qmd` — pour retrouver les leçons (`lessons`), décisions (`decisions`), notes, entités, sessions (`sessions`), sources et Drive (`drive-arthur`, `drive-pro`, `drive-divers`, hors `secrets/`) avant de charger de gros fichiers ou lancer de larges `rg`.
 
 Propose un récap avant de conclure. Les fichiers jetables vont dans `~/2brain-scratch/<slug>/`, **jamais en vrac dans un repo de code**.
 

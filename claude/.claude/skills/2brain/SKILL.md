@@ -14,18 +14,22 @@ Le contrat qui fait foi est **`~/2brain/START.md`**. Cette skill n'ajoute que de
 ## Lire
 1. `~/2brain/START.md`, puis `profile/arthur.md` + `profile/preferences.md`, puis `index.md`.
 2. Projet actif : `projects/<slug>.md`. Le slug se trouve par le dossier courant (table de START §1) ou par un alias (`rg -il '<alias>' ~/2brain/index.md`).
-3. Chercher :
-   - `rg -n '<mot>' ~/2brain --glob '!raw/**'` pour le savoir rédigé ;
-   - `rg -n '<mot>' ~/2brain/raw/sessions` pour les épisodes ;
-   - `rg -l '\[\[<slug>\]\]' ~/2brain` pour les rétroliens ;
-   - `rg -l 'status: accepted' ~/2brain/decisions | xargs rg -l '<sujet>'` pour les décisions en vigueur.
+3. Chercher (RAG local `qmd` d'abord, puis `rg`) :
+   - **MCP `qmd`** (actif dans OMP tous profils et Antigravity) : outils `query` (sous-requêtes `lex` / `vec` / `hyde`, `collections`, `filter` sur le frontmatter), `get` (supporte `:from:count`), `multi_get`, `status`, `metadata`.
+   - **CLI `qmd`** :
+     - `qmd search "<mots>" -c lessons` (BM25 instantané) / `-c decisions` / `-c notes` / `-c sessions` ;
+     - `qmd vsearch "<question>"` (sémantique local par vecteurs) ;
+     - `qmd query "<question>"` (hybride BM25 + vecteurs + reranker local) ;
+     - `qmd get "qmd://<collection>/<chemin>"` pour lire la fiche complète.
+   - Collections disponibles : `lessons`, `decisions`, `notes`, `entities`, `projects`, `maps`, `journal`, `sessions`, `sources`, plus `drive-arthur`, `drive-pro`, `drive-divers` (cache texte du Drive Seafile sur `2serv-1`, **hors `secrets/`**).
+   - Fallback exact : `rg -n '<mot>' ~/2brain --glob '!raw/**'`, `rg -l '\[\[<slug>\]\]' ~/2brain`.
 
 ## Écrire (règles : START §2)
 - **Épisode de fin de session**, un nouveau fichier jamais modifié ensuite :
   `~/2brain/raw/sessions/$(date +%Y/%m)/$(date +%Y-%m-%d-%H%M)-$(hostname)-<agent>.md`, gabarit `_meta/templates/session.md`.
 - **Décision** : `decisions/YYYY-MM-DD-<slug>.md` (gabarit `decision`), à lier depuis le hub du projet.
 - **Fait durable** : une ligne `- YYYY-MM-DD — …` sous `## Observations` de l'entité ou du hub, et mise à jour de `updated:`.
-- **Leçon** : uniquement dans `inbox/proposals/`. Seul Arthur l'active.
+- **Leçon** : consigner le piège dans « Appris / pièges » de la session (le rêve autonome l'intègre en `lessons/`, mode opt-out) — ou écrire directement dans `lessons/` si Arthur l'énonce explicitement.
 - **Nouvelle note** : copier le gabarit `_meta/templates/<type>.md`, slug ASCII unique, lier la première mention de chaque entité `[[slug]]`.
 - **Interdits** :
   - modifier `raw/`, `journal/`, `index.md` (généré) ;

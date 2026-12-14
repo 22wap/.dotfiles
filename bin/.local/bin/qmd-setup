@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Installe et configure qmd (RAG hybride local BM25 + vecteurs + reranker) sur la machine.
+# Idempotent. Indexe 2brain (curated + raw) et le Drive Seafile si présent (HORS `secrets/`).
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:$HOME/.bun/bin:$PATH"
+
+install_qmd() {
+  if command -v qmd >/dev/null 2>&1 && qmd --version >/dev/null 2>&1; then
+    return 0
+  fi
+  echo "==> Installation de @tobilu/qmd..."
+  if command -v npm >/dev/null 2>&1; then
+    mkdir -p "$HOME/.local/share/qmd-pkg"
+    npm install -g --prefix "$HOME/.local/share/qmd-pkg" @tobilu/qmd
+  elif command -v bun >/dev/null 2>&1; then
+    bun install -g @tobilu/qmd
+  else
+    echo "qmd-setup: ni npm ni bun trouvé — installation ignorée." >&2
+    return 1
+  fi
+}
+
+ensure_collection() {
+  local name="$1" path="$2" mask="$3" ctx="$4"
+  [ -d "$path" ] || return 0
+  if ! qmd collection list 2>/dev/null | grep -qE "^[[:space:]]*${name}[[:space:]]"; then
+    qmd collection add "$path" --name "$name" --mask "$mask" || true
+  fi
+  qmd context add "qmd://${name}" "$ctx" >/dev/null 2>&1 || true
+}
+
+install_qmd || exit 0
+
+BRAIN="$HOME/2brain"
+DRIVE_CACHE="${QMD_DRIVE_CACHE:-$HOME/.local/share/qmd-drive-cache}"
+
+# 1. Collections 2brain (source de vérité = Markdown dans ~/2brain)
+if [ -d "$BRAIN" ]; then
+  # On passe une collection par dossier logique curé / brut via mask glob
+  ensure_collection "lessons"   "$BRAIN/lessons"   "**/*.md" "Leçons actives validées / auto-appliquées (règles impératives et pièges)."
+  ensure_collection "decisions" "$BRAIN/decisions" "**/*.md" "Décisions d'architecture et produit (attention à status: accepted vs superseded)."
+  ensure_collection "notes"     "$BRAIN/notes"     "**/*.md" "Notes de synthèse et thèses durables (concepts, howto, références)."
+  ensure_collection "entities"  "$BRAIN/entities"  "**/*.md" "Entités : personnes, sociétés, services, outils, machines, agents."
+  ensure_collection "projects"  "$BRAIN/projects"  "**/*.md" "Hubs projets et livrables (hors code)."
+  ensure_collection "maps"      "$BRAIN/maps"      "**/*.md" "Cartes de domaine (MOC)."
+  ensure_collection "journal"   "$BRAIN/journal"   "**/*.md" "Dailies, weeklies et monthlies générés par le rêve nocturne."
+  ensure_collection "sessions"  "$BRAIN/raw/sessions" "**/*.md" "Épisodes bruts immuables de toutes les sessions d'agents."
+  ensure_collection "sources"   "$BRAIN/sources"   "**/*.md" "Sources étudiées et référentiels (Qualiopi, Langfuse…)."
+fi
+
+# 2. Cache texte du Drive Seafile (HORS `secrets/`, généré par drive_index.py)
+if [ -d "$HOME/seafile-client/seafile" ] && [ -f "$BRAIN/_meta/scripts/drive_index.py" ]; then
+  python3 "$BRAIN/_meta/scripts/drive_index.py" extract >/dev/null || true
+  ensure_collection "drive-arthur" "$DRIVE_CACHE/arthur" "**/*.md" "Drive familial/admin Arthur (partagé parents, lecture seule)."
+  ensure_collection "drive-pro"    "$DRIVE_CACHE/pro"    "**/*.md" "Drive Pro NS. CAPITAL (juridique, relevés, achats, factures)."
+  ensure_collection "drive-divers" "$DRIVE_CACHE/divers" "**/*.md" "Drive Ma bibliothèque (documents divers extraits + catalogue, hors secrets)."
+fi
+
+echo "==> Mise à jour de l'index qmd (BM25)..."
+qmd update || true
+
+if [ "${QMD_EMBED:-0}" = "1" ]; then
+  echo "==> Calcul des embeddings vectoriels locaux (qmd embed)..."
+  qmd embed || true
+fi
+echo "qmd-setup: OK"

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Launcher multi-machines pour @tobilu/qmd (évite les symlinks relatifs cassés avec GNU Stow).
+for cand in \
+  "$HOME/.local/share/qmd-pkg/lib/node_modules/@tobilu/qmd/bin/qmd" \
+  "$HOME/.local/lib/node_modules/@tobilu/qmd/bin/qmd" \
+  "$HOME/.bun/install/global/node_modules/@tobilu/qmd/bin/qmd"; do
+  if [ -x "$cand" ]; then
+    exec "$cand" "$@"
+  fi
+done
+echo "qmd introuvable : lance ~/.dotfiles/bin/.local/bin/qmd-setup" >&2
+exit 127
