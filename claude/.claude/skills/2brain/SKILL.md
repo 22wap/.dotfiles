@@ -13,7 +13,7 @@ Le contrat qui fait foi est **`~/2brain/START.md`**. Cette skill n'ajoute que de
 
 ## Lire
 1. `~/2brain/START.md`, puis `profile/arthur.md` + `profile/preferences.md`, puis `index.md`.
-2. Projet actif : `projects/<slug>.md`. Le slug se trouve par le dossier courant (table de START §1) ou par un alias (`rg -il '<alias>' ~/2brain/index.md`).
+2. Projet actif : `projects/<slug>.md`. Le slug : `python3 ~/2brain/_meta/scripts/project.py` (dépôt git puis dossier courant, d'après `remote:` / `cwd:` des hubs) ou un alias (`rg -il '<alias>' ~/2brain/index.md`). Les leçons du projet sont dans le bloc « Réseau (auto) » du hub.
 3. Chercher (RAG local `qmd` d'abord, puis `rg`) :
    - **MCP `qmd`** (actif dans OMP tous profils et Antigravity) : outils `query` (sous-requêtes `lex` / `vec` / `hyde`, `collections`, `filter` sur le frontmatter), `get` (supporte `:from:count`), `multi_get`, `status`, `metadata`.
    - **CLI `qmd`** :
@@ -26,10 +26,11 @@ Le contrat qui fait foi est **`~/2brain/START.md`**. Cette skill n'ajoute que de
 
 ## Écrire (règles : START §2)
 - **Épisode de fin de session**, un nouveau fichier jamais modifié ensuite :
-  `~/2brain/raw/sessions/$(date +%Y/%m)/$(date +%Y-%m-%d-%H%M)-$(hostname)-<agent>.md`, gabarit `_meta/templates/session.md`.
+  `python3 ~/2brain/_meta/scripts/session.py new --agent <agent> [--title "…"]` crée le fichier depuis le gabarit et affiche son chemin ; le compléter (une leçon qui a servi se cite dans `## Leçons appliquées`).
 - **Décision** : `decisions/YYYY-MM-DD-<slug>.md` (gabarit `decision`), à lier depuis le hub du projet.
 - **Fait durable** : une ligne `- YYYY-MM-DD — …` sous `## Observations` de l'entité ou du hub, et mise à jour de `updated:`.
-- **Leçon** : consigner le piège dans « Appris / pièges » de la session (le rêve autonome l'intègre en `lessons/`, mode opt-out) — ou écrire directement dans `lessons/` si Arthur l'énonce explicitement.
+- **Leçon** : consigner le piège dans « Appris / pièges » de la session (le rêve l'intègre en `lessons/` ; une leçon globale passe 7 jours en quarantaine) — ou écrire directement dans `lessons/` si Arthur l'énonce explicitement. Avant une action risquée : `rg -l '^status: active' ~/2brain/lessons | xargs rg -il '<mot>'` (`qmd` n'est rafraîchi que sur 2serv-1 et renvoie aussi les leçons retirées).
+- **Nouveau dépôt ou dossier d'un projet** : l'ajouter au `cwd:` (globs) ou au `remote:` du hub.
 - **Nouvelle note** : copier le gabarit `_meta/templates/<type>.md`, slug ASCII unique, lier la première mention de chaque entité `[[slug]]`.
 - **Interdits** :
   - modifier `raw/`, `journal/`, `index.md` (généré) ;
@@ -37,4 +38,4 @@ Le contrat qui fait foi est **`~/2brain/START.md`**. Cette skill n'ajoute que de
   - y mettre un secret.
 
 ## Vérifier
-`python3 ~/2brain/_meta/scripts/build-index.py --check` liste les frontmatter invalides. L'index est régénéré automatiquement à chaque commit.
+`python3 ~/2brain/_meta/scripts/build-index.py --check` liste les frontmatter invalides, les clés en double, les sessions mal nommées et les liens non résolus. L'index est régénéré automatiquement à chaque commit.

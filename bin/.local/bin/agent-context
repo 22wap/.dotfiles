@@ -5,16 +5,16 @@ Used by the `omp` zsh wrapper (and later other agents) so Langfuse can group tra
 by project and task. The collector in front of Langfuse copies these resource
 attributes onto every span (langfuse.trace.metadata.* + tags).
 
-  project : 2brain hub whose `cwd:` list contains the current directory (longest match)
+  project : 2brain hub resolved by ~/2brain/_meta/scripts/project.py (git remote via `remote:`,
+            then `cwd:` globs, longest match)
   task    : Eduvia task linked to the git branch (eduplanner /api/git/branch_task),
             `travail-general` on dev/main, `sans-tache` otherwise. Fail-open, 1 s max.
 Zero dependency; never fails (prints what it could resolve).
 """
 import json
-import os
-import re
 import socket
 import subprocess
+import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -31,21 +31,16 @@ def git_branch() -> str:
         return ""
 
 
-def project_for(cwd: Path) -> str:
-    best, best_len = "", -1
-    for hub in (HOME / "2brain/projects").glob("*.md"):
-        try:
-            head = hub.read_text(encoding="utf-8").split("\n---", 1)[0]
-        except OSError:
-            continue
-        m = re.search(r"^cwd:\s*\[(.*)\]\s*$", head, re.M)
-        if not m:
-            continue
-        for raw in re.findall(r'"([^"]+)"|\'([^\']+)\'', m.group(1)):
-            p = Path(os.path.expanduser(raw[0] or raw[1])).resolve()
-            if (cwd == p or p in cwd.parents) and len(str(p)) > best_len:
-                best, best_len = hub.stem, len(str(p))
-    return best
+def project_for() -> str:
+    """2brain hub for cwd: shared resolver ~/2brain/_meta/scripts/project.py (remote:, then cwd: globs)."""
+    try:
+        sys.dont_write_bytecode = True  # never drop __pycache__ into the synced library
+        sys.path.insert(0, str(HOME / "2brain/_meta/scripts"))
+        import project  # noqa: PLC0415
+
+        return project.resolve()  # $PWD logique : un motif cwd: peut traverser un lien symbolique
+    except Exception:
+        return ""
 
 
 def eduvia_task(branch: str) -> tuple[str, str]:
@@ -75,7 +70,7 @@ def enc(v: str) -> str:
 def main():
     cwd = Path.cwd().resolve()
     branch = git_branch()
-    project = project_for(cwd)
+    project = project_for()
     task, title = eduvia_task(branch) if project == "eduvia" else ("", "")
     attrs = {"host.name": socket.gethostname(), "process.cwd": str(cwd)}
     if branch:

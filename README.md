@@ -96,7 +96,7 @@ drop reports/temp files instead of polluting code repos.
   - Core: `profile/` (always loaded), `index.md` (generated map).
   - Hubs: `projects/<slug>.md`, with deliverables in `projects/<slug>/reports/`.
   - Knowledge: `entities/`, `notes/`, `sources/`, `decisions/`, `lessons/`.
-  - Raw material: `raw/sessions/` (immutable episodes), `inbox/proposals/`, `journal/` (written by the nightly dream).
+  - Raw material: `raw/sessions/` (immutable episodes), `inbox/` (loose captures), `journal/` (written by the nightly dream).
   - Typed YAML frontmatter everywhere, templates in `_meta/templates/`.
 - **Bootstrap** : `setup*.sh` syncs the `2brain` lib (the token is already in `secrets`), lays down `~/2brain` + `~/2brain-scratch`, runs `qmd-setup` (local hybrid RAG index over `2brain` + Seafile Drive excluding `secrets/`), and runs `mcp-agents` (wires `qmd` MCP into Antigravity and every OMP profile under `~/.omp/agent/` and `~/.omp/profiles/*/`).
 - **Design** : `~/2brain/projects/2brain/reports/2026-11-28-architecture-cible-v2.md` (v2). The v1 spec is `docs/2026-08-14-2brain-memory-design.md`.
