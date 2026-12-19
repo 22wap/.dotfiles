@@ -7,7 +7,7 @@ if [ "$EUID" -eq 0 ]; then
 fi
 
 DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd)"
-PACKAGES=(zsh tmux ghostty zed git claude omp antigravity hypr starship nvim bin herdr ssh omarchy 2pilote)
+PACKAGES=(zsh tmux ghostty zed git claude omp antigravity hypr starship nvim bin herdr ssh omarchy)
 
 # ── Omarchy 4 awareness ───────────────────────────────────────────────
 # On Omarchy we drive installs through `omarchy pkg`, which missing-checks
@@ -374,34 +374,6 @@ if [ "$IS_OMARCHY" = 1 ]; then
   fi
 else
   echo "==> Wallpaper Engine: Omarchy not detected — the live-wallpaper plugin is Omarchy-only; skipping."
-fi
-
-# ──────────────────────────────────────────
-# 12. 2pilote — commande vocale (paquet stow `2pilote` déjà lié plus haut)
-# ──────────────────────────────────────────
-# Dépôt privé : la release se télécharge avec gh (déjà authentifié par les
-# secrets). Installe dans ~/.local (bin, lib/2pilote, share/2pilote), puis
-# `2pilote setup --yes` : modèles (~1 Go), service systemd utilisateur, hôte
-# Chromium, plugin HUD, liaisons Hyprland chargées à chaud. Idempotent.
-if [ "$IS_OMARCHY" = 1 ] && command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-  if ! command -v 2pilote >/dev/null 2>&1; then
-    echo "==> 2pilote: installing the latest release..."
-    TMP2P="$(mktemp -d)"
-    if gh release download --repo arthurnbr/2pilote --pattern '2pilote_*_linux_amd64.tar.gz' --dir "$TMP2P"; then
-      tar -C "$TMP2P" -xzf "$TMP2P"/2pilote_*_linux_amd64.tar.gz
-      mkdir -p "$HOME/.local"
-      # --remove-destination: never write into a running binary or a mapped .so.
-      cp -r --remove-destination "$TMP2P"/2pilote_*_linux_amd64/{bin,lib,share} "$HOME/.local/"
-    else
-      echo "==> 2pilote: release download failed — build it: git clone git@github.com:arthurnbr/2pilote && make -C 2pilote install"
-    fi
-    rm -rf "$TMP2P"
-  fi
-  if command -v 2pilote >/dev/null 2>&1; then
-    2pilote setup --yes || echo "==> 2pilote: setup reported problems — run: 2pilote doctor"
-  fi
-else
-  echo "==> 2pilote: skipped (needs Omarchy and an authenticated gh for the private release)"
 fi
 
 echo ""
