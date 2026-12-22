@@ -4,7 +4,7 @@
 
 Ce fichier (`~/.claude/CLAUDE.md`) est un **symlink** géré par [GNU Stow](https://www.gnu.org/software/stow/) depuis mon repo dotfiles :
 
-- **Repo** : `~/.dotfiles` (remote: `git@github.com:arthurnbr/.dotfiles.git`)
+- **Repo** : `~/.dotfiles` (remote: `git@github.com:22wap/.dotfiles.git`)
 - **Source réelle** : `~/.dotfiles/claude/.claude/CLAUDE.md`
 - **Setup** : `~/.dotfiles/setup.sh` (le package `claude` est dans la liste `PACKAGES`)
 
