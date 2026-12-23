@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Blocks commits whose added lines look like a secret (enabled by setup.sh:
+# git config core.hooksPath .githooks). Bypass a false positive: git commit --no-verify
+exec "$(git rev-parse --show-toplevel)/bin/.local/bin/dotfiles" scan --staged

@@ -6,39 +6,43 @@ Personal dotfiles managed with [GNU Stow](https://www.gnu.org/software/stow/).
 
 | Package | Description | Platforms |
 |---------|-------------|-----------|
-| `zsh` | Shell config, aliases, theme, plugins | all |
-| `tmux` | Tmux config + git status script | all |
-| `ghostty` | Ghostty terminal (Tokyo Night theme) | all |
-| `zed` | Zed editor settings, keymaps, tasks | all |
+| `zsh` | Shell: oh-my-zsh, prompt with async git branch (`.zshtheme`), aliases, tools (mise, zoxide, fzf, direnv) | all |
+| `tmux` | Tmux config + git status script (servers; herdr is the daily multiplexer) | all |
+| `ghostty` | Ghostty terminal (Tokyo Night theme), default terminal | macOS, Arch |
+| `kitty` | Kitty terminal (Omarchy theme include) | Arch |
+| `zed` | Zed editor settings, keymaps, tasks | macOS, Arch |
 | `git` | Git config + global ignore | all |
-| `starship` | Starship prompt config | all |
 | `herdr` | herdr (TUI) config + herdr-app keys & settings. Les mods herdr-app d'Eduvia (`eduvia-servers`, …) vivent dans le repo eduvia : `tools/herdr/install.sh`. | all |
-| `claude` | Global `CLAUDE.md` + Codex `AGENTS.md` + OMP/Claude skills (`seafile`, `dolibarr`, `vikunja`, `2brain`, …) + local MCP servers (`dolibarr`, `vikunja`) | all |
-| `omp` | OMP `models.yml` (custom providers, e.g. `eduvia`). API keys are read at runtime from `~/.secrets/*.env`, never committed. | all |
+| `claude` | Global `CLAUDE.md` + Codex/OMP/Antigravity `AGENTS.md` + skills (`seafile`, `dolibarr`, `vikunja`, `2brain`, …) + local MCP servers | all |
+| `antigravity` | `~/.gemini/config` links to the shared `AGENTS.md` and skills | all |
+| `nvim` | LazyVim tuned for Eduvia (see `nvim/README.md`) | all |
+| `bin` | Personal scripts in `~/.local/bin`, incl. the `dotfiles` CLI | all |
+| `ssh` | `~/.ssh/config` (servers, GitHub over 443, remote-eduvia include) | all |
 | `karabiner` | Karabiner-Elements key remappings | macOS |
-| `hypr` | Hyprland personal configs — Lua overrides (bindings, input, look'n'feel) + `hyprsunset.conf` | Linux (Omarchy) |
-| `keyd` | System-wide key remapping (Alt+HJKL → arrows). Not stowed — `setup-arch.sh` deploys `keyd/default.conf` to `/etc/keyd/` and enables the daemon. | Linux |
+| `hypr` | Hyprland personal configs — Lua overrides (bindings, input, look'n'feel, monitors) + `hyprsunset.conf` | Arch (Omarchy) |
+| `omarchy` | Omarchy branding (screensaver) | Arch (Omarchy) |
+| `keyd` | System-wide key remapping (Alt+HJKL → arrows). Not stowed — `setup/arch.sh` deploys `keyd/default.conf` to `/etc/keyd/` and enables the daemon. | Arch |
+
+The per-platform list lives in `df_packages` (`setup/lib.sh`).
+
+**Not in this repo, on purpose:** OMP's `~/.omp/agent/models.yml` and `config.yml` are
+machine-local (`eduvia-ai` writes an API key into `models.yml`). Setup only links
+`~/.omp/agent/AGENTS.md` and `~/.omp/agent/skills`. Codex keeps its state in a real
+`~/.codex`; only `AGENTS.md` is linked there.
 
 ## New machine setup
 
 ```bash
 git clone <repo-url> ~/.dotfiles
 cd ~/.dotfiles
-chmod +x setup.sh setup-arch.sh setup-debian.sh
-
-# macOS
-./setup.sh
-
-# Arch Linux / Omarchy
-./setup-arch.sh
-
-# Debian (headless server, e.g. mail VPS)
-./setup-debian.sh
+./setup.sh      # macOS, Arch/Omarchy or Debian: detected automatically
 ```
 
+`setup.sh` sources `setup/lib.sh` (shared steps) and `setup/<platform>.sh` (packages and
+platform-only steps), then ends with `dotfiles doctor`. Idempotent: safe to re-run.
+
 On a **remote-eduvia container** (Eduvia dev box, detected via `/etc/remote-eduvia`),
-`setup-debian.sh` leaves the platform-owned pieces alone: `~/.omp/agent/models.yml` (per-dev
-AI key, rewritten by `remote-eduvia-admin ai-sync`) is not stowed, and `~/.zshrc.local`
+`setup/debian.sh` leaves the platform-owned pieces alone, and `~/.zshrc.local`
 sources `/etc/profile.d/remote-eduvia.sh` (PATH, `BROWSER=open`, `NODE_OPTIONS`…).
 Agent SSH access from Arthur's machines: `ssh remote-arthur` (key in the container's
 `authorized_keys`, jump via `secondary`).
@@ -46,7 +50,7 @@ Agent SSH access from Arthur's machines: `ssh remote-arthur` (key in the contain
 ## Skills (OMP) & Seafile drive
 
 Custom OMP/Claude skills (`seafile`, `dolibarr`, …) live in the `claude` package at
-`claude/.claude/skills/<name>/SKILL.md` and travel through git + stow. `setup*.sh` links
+`claude/.claude/skills/<name>/SKILL.md` and travel through git + stow. `setup.sh` links
 them into OMP's native skill root:
 
 - `stow claude` → `~/.claude/skills/<name>`
@@ -71,12 +75,12 @@ the `secrets` lib, so it can't be fetched from the drive before the drive is rea
 Provide the token once via the environment, then re-run setup:
 
 ```bash
-SEAFILE_URL=https://drive.nobrega.fr SEAFILE_TOKEN=<token> ./setup-arch.sh   # or ./setup.sh
+SEAFILE_URL=https://drive.nobrega.fr SEAFILE_TOKEN=<token> ./setup.sh
 # get <token> from another machine (~/.secrets/seafile.env), a password manager, or:
 #   curl -d 'username=<you>&password=<pw>' https://drive.nobrega.fr/api2/auth-token/
 ```
 
-`setup*.sh` then installs `seaf-cli` (AUR package `seafile` on Arch; manual on macOS),
+`setup.sh` then installs `seaf-cli` (AUR package `seafile` on Arch; manual on macOS),
 initializes the client, syncs **only** the `secrets` lib, and points `~/.secrets` at it
 (defensively — never clobbering a real `~/.secrets`, never a dangling link). Content
 libraries are never auto-synced; sync one with `seaf-cli download … -d ~/Documents` (see
@@ -97,12 +101,12 @@ drop reports/temp files instead of polluting code repos.
   - Knowledge: `entities/`, `notes/`, `sources/`, `decisions/`, `lessons/`.
   - Raw material: `raw/sessions/` (immutable episodes), `inbox/` (loose captures), `journal/` (written by the nightly dream).
   - Typed YAML frontmatter everywhere, templates in `_meta/templates/`.
-- **Bootstrap** : `setup*.sh` syncs the `2brain` lib (the token is already in `secrets`), lays down `~/2brain` + `~/2brain-scratch`, runs `qmd-setup` (local hybrid RAG index over `2brain` + Seafile Drive excluding `secrets/`), and runs `mcp-agents` (wires `qmd` MCP into Antigravity and every OMP profile under `~/.omp/agent/` and `~/.omp/profiles/*/`).
-- **Design** : `~/2brain/projects/2brain/reports/2026-11-28-architecture-cible-v2.md` (v2). The v1 spec is `docs/2026-08-14-2brain-memory-design.md`.
+- **Bootstrap** : `setup.sh` syncs the `2brain` lib (the token is already in `secrets`), lays down `~/2brain` + `~/2brain-scratch`, runs `qmd-setup` (local hybrid RAG index over `2brain` + Seafile Drive excluding `secrets/`), and runs `mcp-agents` (wires `qmd` MCP into Antigravity and every OMP profile under `~/.omp/agent/` and `~/.omp/profiles/*/`).
+- **Design** : `~/2brain/projects/2brain/reports/2026-11-28-architecture-cible-v2.md` (v2). The v1 spec is `~/2brain/projects/2brain/reports/2026-08-14-architecture-v1.md`.
 
 ## Wallpaper Engine (live wallpapers, Omarchy)
 
-`setup-arch.sh` (section 11) installs the [`omarchy-wallpaper-engine`](https://github.com/dkgamer02ai/omarchy-wallpaper-engine)
+`setup/arch.sh` installs the [`omarchy-wallpaper-engine`](https://github.com/dkgamer02ai/omarchy-wallpaper-engine)
 plugin + the `linux-wallpaperengine-git` AUR renderer, enables the plugin and
 adds the FPS watcher to Hyprland autostart. The plugin wires up the `omarchy-we`
 CLI, the **menu → Style → Wallpaper Engine** row (the Omatrix dial) and a
@@ -120,6 +124,21 @@ theme-set hook. Two pieces live in this repo and travel via stow:
 `omarchy-we list` / the dial will show them. `web` wallpapers render poorly on
 Linux. Usage: `omarchy-we set <n|id|title>`, `next`/`prev`/`random`, `stop`.
 
+
+## Day to day: `dotfiles`
+
+```bash
+dotfiles sync      # pull (fast-forward), restow, relink agents, quick health check
+dotfiles doctor    # stow links overwritten by apps, dangling links, agent links,
+                   # secrets in tracked files, missing tools, zsh startup time
+dotfiles status    # local changes, incoming and unpushed commits
+dotfiles edit zsh  # open the repo, a package or a file in $EDITOR
+dotfiles scan --all  # secret scan of every tracked file
+```
+
+A pre-commit hook (`.githooks/pre-commit`, enabled by `setup.sh` through
+`core.hooksPath`) runs `dotfiles scan --staged` and blocks a commit whose added lines
+look like a key or token. False positive: `git commit --no-verify`.
 
 ## Stow a single package
 

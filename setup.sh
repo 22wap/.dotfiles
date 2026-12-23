@@ -1,178 +1,69 @@
 #!/usr/bin/env bash
+# Single dotfiles setup entry point (macOS, Arch/Omarchy, Debian).
 set -euo pipefail
 
+usage() {
+  cat <<'USAGE'
+Usage: ./setup.sh [--help]
+
+Installs packages, stows the dotfiles for this platform (macOS, Arch/Omarchy
+or Debian), links agent config, bootstraps Seafile secrets + 2brain and runs
+the platform-specific steps. Idempotent: safe to re-run.
+
+Fresh machine (Seafile token not synced yet), bootstrap once:
+  SEAFILE_URL=https://drive.nobrega.fr SEAFILE_TOKEN=<token> ./setup.sh
+
+Run as your normal user; sudo is invoked only where needed.
+USAGE
+}
+
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+  "") ;;
+  *) usage >&2; exit 2 ;;
+esac
+
+if [ "$EUID" -eq 0 ]; then
+  echo "ERROR: do not run this script as root. Run it as your normal user; sudo will be invoked only where needed." >&2
+  exit 1
+fi
+
 DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd)"
-PACKAGES=(zsh tmux ghostty zed git karabiner claude omp antigravity starship nvim bin herdr ssh)
+export DOTFILES_DIR
+# shellcheck source=setup/lib.sh
+. "$DOTFILES_DIR/setup/lib.sh"
+PLATFORM="$(df_platform)"
+# shellcheck source=/dev/null
+. "$DOTFILES_DIR/setup/$PLATFORM.sh"
 
-echo "==> Dotfiles setup from $DOTFILES_DIR"
+_hook() { if declare -F "$1" >/dev/null; then "$1"; fi; }
 
-# ──────────────────────────────────────────
-# 1. Install Homebrew if missing
-# ──────────────────────────────────────────
-if ! command -v brew &>/dev/null; then
-  echo "==> Installing Homebrew..."
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-fi
-# Put brew on PATH for the rest of this script — macOS (/opt/homebrew or /usr/local)
-# and Linux (/home/linuxbrew/.linuxbrew). The stowed zsh config (.zprofile/.zshrc)
-# does the same for every future shell, so there is nothing to append to ~/.zshrc.
-if ! command -v brew &>/dev/null; then
-  for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
-    [ -x "$_brew" ] && { eval "$("$_brew" shellenv)"; break; }
-  done
-  unset _brew
-fi
+df_step "Dotfiles setup ($PLATFORM) from $DOTFILES_DIR"
 
-# ──────────────────────────────────────────
-# 2. Install stow + common tools
-# ──────────────────────────────────────────
-echo "==> Installing packages..."
-brew install stow eza bat fzf zoxide fnm rbenv zsh-syntax-highlighting zsh-autosuggestions starship neovim ripgrep fd lazygit tree-sitter jq tea
+platform_install
+df_install_ohmyzsh
+df_install_bun
+df_install_tpm
 
-# ──────────────────────────────────────────
-# 3. Install Oh My Zsh if missing
-# ──────────────────────────────────────────
-if [ ! -d "$HOME/.oh-my-zsh" ]; then
-  echo "==> Installing Oh My Zsh..."
-  sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
-fi
+_hook platform_pre_stow
+df_step "Stowing dotfiles..."
+df_stow -v
+_hook platform_post_stow
 
-# ──────────────────────────────────────────
-# 4. Install TPM (tmux plugin manager) if missing
-# ──────────────────────────────────────────
-if [ ! -d "$HOME/.tmux/plugins/tpm" ]; then
-  echo "==> Installing TPM..."
-  git clone https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
-fi
+df_step "Linking agent config (OMP skills, AGENTS.md)..."
+df_link_agents
 
-# ──────────────────────────────────────────
-# 5. Stow all packages
-# ──────────────────────────────────────────
-echo "==> Stowing dotfiles..."
-cd "$DOTFILES_DIR"
-# herdr-app and .gemini/config write machine-local state next to their config: real folders,
-# so stow links only the individual files/symlinks, never the whole folder into the repo.
-mkdir -p "$HOME/.config/herdr-app/mods" "$HOME/.config/herdr-app/layouts" "$HOME/.gemini/config"
-for pkg in "${PACKAGES[@]}"; do
-  echo "  - $pkg"
-  stow -v --target="$HOME" --restow "$pkg"
-done
+df_seafile
+_hook platform_post_seafile
+df_qmd_setup
+df_mcp_agents
+df_gitea_login
 
-# ──────────────────────────────────────────
-# 6. Skills (OMP) + Seafile drive (secrets lib only; content on demand)
-#    Skills travel via git (stow → ~/.claude/skills), exposed to OMP's native
-#    provider through ~/.omp/agent/skills.
-#    Secrets: a dedicated small `secrets` library holds every token/.env at its
-#    root. It is the ONLY library auto-synced (everywhere) and is exposed at
-#    ~/.secrets (symlink to its checkout). Content libraries (Ma bibliothèque,
-#    Pro, …) are synced on demand into ~/Documents/<lib> — see the seafile skill
-#    and claude/.claude/skills/seafile/libraries.md.
-#    Fresh-machine bootstrap (the token lives inside the secrets lib, so provide
-#    it once via the environment), then re-run — afterwards ~/.secrets resolves:
-#      SEAFILE_URL=https://drive.nobrega.fr SEAFILE_TOKEN=<token> ./setup.sh
-# ──────────────────────────────────────────
-echo "==> Linking skills for OMP..."
-mkdir -p "$HOME/.omp/agent"
-ln -sfn "$HOME/.claude/skills" "$HOME/.omp/agent/skills"
-
-# MCP registration runs right after Seafile secrets bootstrap below (mcp-agents).
-
-echo "==> Seafile secrets bootstrap..."
-SEAFILE_CLIENT_DIR="$HOME/seafile-client"
-SEAFILE_CHECKOUT_DIR="$SEAFILE_CLIENT_DIR/seafile"
-SEAFILE_SECRETS_DIR="$SEAFILE_CHECKOUT_DIR/secrets"   # local checkout of the `secrets` lib
-
-if [ -z "${SEAFILE_TOKEN:-}" ] && [ -r "$HOME/.secrets/seafile.env" ]; then
-  # shellcheck disable=SC1090
-  set -a; . "$HOME/.secrets/seafile.env"; set +a
-fi
-
-if [ -n "${SEAFILE_TOKEN:-}" ] && [ -n "${SEAFILE_URL:-}" ]; then
-  if ! command -v seaf-cli >/dev/null 2>&1; then
-    echo "  ! seaf-cli not found — for local sync install it manually:" >&2
-    echo "    brew install --cask seafile-client   # or the Seafile-cli AppImage" >&2
-    echo "    (drive API access via the token works without it.)" >&2
-  fi
-  if command -v seaf-cli >/dev/null 2>&1 && [ ! -d "$SEAFILE_SECRETS_DIR" ]; then
-    mkdir -p "$SEAFILE_CHECKOUT_DIR"
-    [ -d "$HOME/.ccnet" ] || seaf-cli init -d "$SEAFILE_CLIENT_DIR" >/dev/null 2>&1 || true
-    seaf-cli start >/dev/null 2>&1 || true
-    sleep 2
-    _sf_hdr="Authorization: Token $SEAFILE_TOKEN"
-    _sf_user="$(curl -fsS --max-time 20 -H "$_sf_hdr" "$SEAFILE_URL/api2/account/info/" 2>/dev/null | jq -r '.email // empty' 2>/dev/null || true)"
-    _sf_id="$(curl -fsS --max-time 20 -H "$_sf_hdr" "$SEAFILE_URL/api2/repos/" 2>/dev/null | jq -r '[.[]|select(.name=="secrets")][0].id // empty' 2>/dev/null || true)"
-    if [ -n "$_sf_user" ] && [ -n "$_sf_id" ]; then
-      echo "  - syncing secrets library"
-      seaf-cli download -l "$_sf_id" -s "$SEAFILE_URL" -d "$SEAFILE_CHECKOUT_DIR" -u "$_sf_user" -T "$SEAFILE_TOKEN" >/dev/null 2>&1 || true
-      for _ in $(seq 1 15); do if [ -d "$SEAFILE_SECRETS_DIR" ]; then break; fi; sleep 1; done
-    else
-      echo "  ! Could not resolve the secrets lib via Seahub; check token/URL." >&2
-    fi
-  fi
-else
-  echo "  - No Seafile token — drive & token-based skills inactive."
-  echo "    Bootstrap once (out-of-band), then re-run:"
-  echo "      SEAFILE_URL=https://drive.nobrega.fr SEAFILE_TOKEN=<token> ./setup.sh"
-  echo "      # <token>: curl -d 'username=<you>&password=<pw>' https://drive.nobrega.fr/api2/auth-token/"
-fi
-
-# ~/.secrets → the synced secrets checkout (single source, propagated via drive).
-if [ -d "$SEAFILE_SECRETS_DIR" ]; then
-  if [ ! -e "$HOME/.secrets" ] || [ -L "$HOME/.secrets" ]; then
-    ln -sfn "$SEAFILE_SECRETS_DIR" "$HOME/.secrets"
-  else
-    echo "  ! ~/.secrets is a real dir; move its files into the 'secrets' lib, then:" >&2
-    echo "      rm -rf ~/.secrets && ln -sfn '$SEAFILE_SECRETS_DIR' ~/.secrets" >&2
-  fi
-fi
-
-# ── 2brain: mémoire persistante multi-agents (synchronisée partout, comme secrets) ──
-SEAFILE_2BRAIN_DIR="$SEAFILE_CHECKOUT_DIR/2brain"
-if [ -n "${SEAFILE_TOKEN:-}" ] && [ -n "${SEAFILE_URL:-}" ] && command -v seaf-cli >/dev/null 2>&1; then
-  if [ ! -d "$SEAFILE_2BRAIN_DIR" ]; then
-    echo "==> Syncing 2brain memory library..."
-    seaf-cli start >/dev/null 2>&1 || true
-    _b_hdr="Authorization: Token $SEAFILE_TOKEN"
-    _b_user="$(curl -fsS --max-time 20 -H "$_b_hdr" "$SEAFILE_URL/api2/account/info/" 2>/dev/null | jq -r '.email // empty' 2>/dev/null || true)"
-    _b_id="$(curl -fsS --max-time 20 -H "$_b_hdr" "$SEAFILE_URL/api2/repos/" 2>/dev/null | jq -r '[.[]|select(.name=="2brain")][0].id // empty' 2>/dev/null || true)"
-    if [ -n "$_b_user" ] && [ -n "$_b_id" ]; then
-      seaf-cli download -l "$_b_id" -s "$SEAFILE_URL" -d "$SEAFILE_CHECKOUT_DIR" -u "$_b_user" -T "$SEAFILE_TOKEN" >/dev/null 2>&1 || true
-      for _ in $(seq 1 15); do [ -d "$SEAFILE_2BRAIN_DIR" ] && break; sleep 1; done
-    else
-      echo "  ! Could not resolve the 2brain lib via Seahub; check token/URL." >&2
-    fi
-  fi
-fi
-# ~/2brain → the synced 2brain checkout (never clobber a real dir, never dangle).
-if [ -d "$SEAFILE_2BRAIN_DIR" ]; then
-  if [ ! -e "$HOME/2brain" ] || [ -L "$HOME/2brain" ]; then
-    ln -sfn "$SEAFILE_2BRAIN_DIR" "$HOME/2brain"
-  else
-    echo "  ! ~/2brain is a real dir; move its files into the '2brain' lib, then symlink it." >&2
-  fi
-fi
-mkdir -p "$HOME/2brain-scratch"   # local, jamais synchronisé (travail jetable des agents)
-
-# qmd (RAG hybride local pour 2brain + Drive Seafile hors secrets) avant mcp-agents.
-if [ -x "$DOTFILES_DIR/bin/.local/bin/qmd-setup" ]; then
-  echo "==> Setting up qmd (local RAG index)..."
-  "$DOTFILES_DIR/bin/.local/bin/qmd-setup" || true
-fi
-
-# MCP servers for OMP and Antigravity (reads ~/.secrets for HTTP headers).
-if [ -x "$DOTFILES_DIR/bin/.local/bin/mcp-agents" ]; then
-  echo "==> Registering MCP servers (OMP & Antigravity)..."
-  "$DOTFILES_DIR/bin/.local/bin/mcp-agents" || true
-fi
-
-# ── Gitea (tea) login for project management (Eduvia) ──────────────────
-# Wire `tea` to git.eduvia.dev from ~/.secrets/gitea.env (no-op until synced).
-# Plane uses the stowed `plane` wrapper, which reads ~/.secrets/plane.env.
-if [ -x "$DOTFILES_DIR/bin/.local/bin/gitea-login" ]; then
-  echo "==> Configuring Gitea (tea) login..."
-  "$DOTFILES_DIR/bin/.local/bin/gitea-login" || true
-fi
+_hook platform_finish
+df_chsh
+df_hooks
 
 echo ""
-echo "==> Done! Restart your shell or run: source ~/.zshrc"
-echo "==> For tmux plugins, open tmux and press: prefix + I"
+df_step "Done! Restart your shell or run: exec zsh"
+if df_tmux_uses_tpm; then df_step "For tmux plugins, open tmux and press: prefix + I"; fi
+df_doctor
