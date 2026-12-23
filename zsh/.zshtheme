@@ -1,43 +1,79 @@
-ZSH_THEME=""
-
-COMPLETION_WAITING_DOTS="true"
-HIST_STAMPS="dd/mm/yyyy"
 VIRTUAL_ENV_DISABLE_PROMPT=1
 
 # ------------------------------------------
 # Prompt (ASCII only: no Nerd Font / Powerline glyphs)
+#   [host] [ dir ] branch*  (venv)
+#   >
+# The git part is computed in the background (zle -F) so a big repo never
+# delays the prompt; it appears a few ms later.
 # ------------------------------------------
 setopt prompt_subst
+autoload -Uz add-zsh-hook
 
-precmd() {
+typeset -g _prompt_git="" _prompt_git_fd=""
+
+_prompt_build() {
   local host_segment=""
-  if [[ -n "$SSH_CONNECTION" ]]; then
-    host_segment="%F{#1a1b26}%K{#bb9af7}%B %m %b%k%f "
-  fi
+  [[ -n $SSH_CONNECTION ]] && host_segment="%F{#1a1b26}%K{#bb9af7}%B %m %b%k%f "
   # Ternary delimiter must not be '.': it would swallow the "..." and blank the path at depth >= 4.
   local dir_segment="${host_segment}%F{#1a1b26}%K{#7dcfff}%B %(4~|.../%3~|%~) %b%k%f"
 
-  local venv_segment=""
-  if [[ -n "$VIRTUAL_ENV" ]]; then
-    venv_segment=" %F{yellow}($(basename $VIRTUAL_ENV))%f"
+  local git_segment=""
+  if [[ -n $_prompt_git ]]; then
+    local branch=${_prompt_git%\*}
+    git_segment=" %F{#bb9af7}${branch//\%/%%}%f"
+    [[ $_prompt_git == *\* ]] && git_segment+="%F{#e0af68}*%f"
   fi
 
-  PROMPT=$'\n\n'"${dir_segment}${venv_segment}"$'\n'"%F{magenta}%B>%b%f "
+  local venv_segment=""
+  [[ -n $VIRTUAL_ENV ]] && venv_segment=" %F{yellow}(${VIRTUAL_ENV:t})%f"
+
+  PROMPT=$'\n\n'"${dir_segment}${git_segment}${venv_segment}"$'\n'"%F{magenta}%B>%b%f "
   RPROMPT="%(?..%F{red}%Bx %?%b%f)"
 }
 
-preexec() {}
+# Prints "branch" or "branch*" (tracked changes), nothing outside a repo.
+_prompt_git_info() {
+  local b
+  b=$(git symbolic-ref --short -q HEAD 2>/dev/null || git rev-parse --short -q HEAD 2>/dev/null) || return
+  [[ -n $(git status --porcelain --untracked-files=no --ignore-submodules=dirty 2>/dev/null | head -c1) ]] && b+="*"
+  print -r -- "$b"
+}
 
-# enable color support of ls, less and man, and also add handy aliases
-if [ -x /usr/bin/dircolors ]; then
-    test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
-    alias ls='ls --color=auto'
-    #alias dir='dir --color=auto'
-    #alias vdir='vdir --color=auto'
+_prompt_git_close() {
+  [[ -z $_prompt_git_fd ]] && return
+  zle -F $_prompt_git_fd 2>/dev/null
+  exec {_prompt_git_fd}<&-
+  _prompt_git_fd=""
+}
+
+_prompt_git_done() {
+  local line=""
+  read -r -u $1 line
+  _prompt_git_close
+  [[ $line == "$_prompt_git" ]] && return
+  _prompt_git=$line
+  _prompt_build
+  zle reset-prompt
+}
+zle -N _prompt_git_done
+
+_prompt_precmd() {
+  _prompt_build
+  _prompt_git_close
+  exec {_prompt_git_fd}< <(_prompt_git_info)
+  zle -F -w $_prompt_git_fd _prompt_git_done
+}
+_prompt_chpwd() { _prompt_git="" }   # never show the previous folder's branch
+
+add-zsh-hook precmd _prompt_precmd
+add-zsh-hook chpwd _prompt_chpwd
+
+# enable color support of less/man and grep/diff/ip (ls is eza, see ~/.zshaliases)
+if (( $+commands[dircolors] )); then
+    [[ -r ~/.dircolors ]] && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
 
     alias grep='grep --color=auto'
-    alias fgrep='fgrep --color=auto'
-    alias egrep='egrep --color=auto'
     alias diff='diff --color=auto'
     alias ip='ip --color=auto'
 

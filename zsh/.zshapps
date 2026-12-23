@@ -1,59 +1,33 @@
-# fnm
-if command -v fnm &>/dev/null; then
-  eval "$(fnm env)"
-fi
+# Runtimes (node, ruby, java…): mise only — it also reads .ruby-version / .node-version.
+(( $+commands[mise] )) && eval "$(mise activate zsh)"
 
-# jenv (Java version manager)
-if command -v jenv &>/dev/null; then
-  export PATH="$HOME/.jenv/bin:$PATH"
-  eval "$(jenv init - zsh)"
-fi
+# direnv
+(( $+commands[direnv] )) && eval "$(direnv hook zsh)"
 
 # bun
 export BUN_INSTALL="$HOME/.bun"
-[ -d "$BUN_INSTALL/bin" ] && export PATH="$BUN_INSTALL/bin:$PATH"
-[ -s "$BUN_INSTALL/_bun" ] && source "$BUN_INSTALL/_bun"
+[[ -d $BUN_INSTALL/bin ]] && path=($BUN_INSTALL/bin $path)
+[[ -s $BUN_INSTALL/_bun ]] && source "$BUN_INSTALL/_bun"
 
 # gws (Google Workspace CLI) — token partagé via ~/.secrets (Seafile), cf. mcp-servers/google/auth-once.sh
-[ -f "$HOME/.secrets/google/gws.json" ] && export GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE="$HOME/.secrets/google/gws.json"
+[[ -f $HOME/.secrets/google/gws.json ]] && export GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE="$HOME/.secrets/google/gws.json"
 
 # fzf
-if command -v fzf &>/dev/null; then
-  source <(fzf --zsh)
-fi
+(( $+commands[fzf] )) && source <(fzf --zsh)
 export FZF_DEFAULT_OPTS="--height 40% --reverse --border --color=fg:#c0caf5,bg:#1a1b26,hl:#bb9af7,fg+:#c0caf5,bg+:#292e42,hl+:#7dcfff,info:#7aa2f7,prompt:#7dcfff,pointer:#bb9af7,marker:#9ece6a,spinner:#bb9af7"
 export FZF_CTRL_T_OPTS="--preview 'bat --color=always --line-range :200 {} 2>/dev/null || ls -la {}'"
 export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always {}'"
 
-# zoxide
-if command -v zoxide &>/dev/null; then
-  eval "$(zoxide init zsh)"
-fi
+# zoxide: `z foo` jumps, `zi foo` picks with fzf
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 
-# zsh-syntax-highlighting (must be before autosuggestions)
-for f in \
-  /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
-  /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
-  /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do
-  if [ -f "$f" ]; then source "$f"; break; fi
-done
-
-# zsh-autosuggestions
-for f in \
+# zsh-autosuggestions (zsh-syntax-highlighting is loaded last, in ~/.zshrc)
+for _f in \
   /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
   /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh \
   /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh; do
-  if [ -f "$f" ]; then source "$f"; break; fi
+  [[ -f $_f ]] && { source "$_f"; break; }
 done
+unset _f
 ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#555555'
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
-
-# direnv
-if command -v direnv &>/dev/null; then
-  eval "$(direnv hook zsh)"
-fi
-
-# mise
-if command -v mise &>/dev/null; then
-  eval "$(mise activate zsh)"
-fi

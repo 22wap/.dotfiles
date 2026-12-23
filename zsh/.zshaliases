@@ -74,6 +74,9 @@ alias agy="agy --dangerously-skip-permissions"
 
 alias wake-serv-2="wakeonlan 74:56:3c:37:95:15"
 
+# AirPlay mirroring receiver (iPhone -> this PC, Wayland/Hyprland)
+alias iphone-cast='uxplay -n "Arthur-PC" -vs waylandsink'
+
 "eduvia-env"(){
   local bin candidate
   for candidate in \
@@ -121,4 +124,13 @@ alias ees="eduvia-env start"
     else icon="█░░░░"
     fi
     echo "$icon $cap% ($bat_status)"
+}
+
+"nosleep"(){
+    if [ "$#" -eq 0 ]; then
+        echo "Mise en veille bloquée (capot inclus). Ctrl+C pour rétablir."
+        systemd-inhibit --what=handle-lid-switch:sleep --who="nosleep" --why="Manual stay-awake" sleep infinity
+    else
+        systemd-inhibit --what=handle-lid-switch:sleep --who="nosleep" --why="Running: $*" "$@"
+    fi
 }

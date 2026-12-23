@@ -6,8 +6,3 @@ for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbr
   fi
 done
 unset _brew
-
-# rbenv
-if command -v rbenv &>/dev/null; then
-  eval "$(rbenv init - --no-rehash zsh)"
-fi
