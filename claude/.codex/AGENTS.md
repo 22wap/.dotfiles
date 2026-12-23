@@ -10,7 +10,7 @@ Si START.md est illisible : ne déploie, ne redémarre et n'arrête rien sans le
 
 Ce fichier est géré par GNU Stow depuis `~/.dotfiles` (package `claude`,
 source : `~/.dotfiles/claude/.codex/AGENTS.md`) ; OMP le lit via
-`~/.omp/agent/AGENTS.md` (symlink du package `omp`) et Antigravity via
+`~/.omp/agent/AGENTS.md` (symlink posé par `setup.sh`, omp n'est pas stowé) et Antigravity via
 `~/.gemini/config/AGENTS.md` (symlink du package `antigravity`). Après
 modification, commit + push dans `~/.dotfiles` pour synchroniser les autres
 machines.

@@ -69,7 +69,7 @@ récupérable un temps) ; confirmer avant suppression de masse.
 - Auth : header **`Authorization: Token <token>`**. Ne JAMAIS recopier le token en clair.
 - **Si `~/.secrets/seafile.env` est absent** (machine pas encore amorcée) : NE PAS deviner le
   token. Amorcer une fois hors-bande puis relancer le setup —
-  `SEAFILE_URL=https://drive.nobrega.fr SEAFILE_TOKEN=<token> ./setup-arch.sh` (ou `./setup.sh`).
+  `SEAFILE_URL=https://drive.nobrega.fr SEAFILE_TOKEN=<token> ./setup.sh`.
   Le `<token>` se génère via `POST /api2/auth-token/` (identifiants) ou dans l'UI Seahub.
 
 ```bash

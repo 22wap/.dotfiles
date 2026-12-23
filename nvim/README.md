@@ -15,7 +15,7 @@ stow nvim         # crée le symlink ~/.config/nvim → ~/.dotfiles/nvim/.config
 nvim              # 1er lancement : lazy.nvim clone tout (~30 s)
 ```
 
-`setup-arch.sh` (et `setup.sh` sur macOS) installe déjà `neovim`,
+`setup.sh` (Arch, macOS, Debian) installe déjà `neovim`,
 `ripgrep`, `fd`, `lazygit` et `tree-sitter-cli`, et stow le package.
 
 À la 1re ouverture, lance `:Mason` puis `:LazyHealth` si quelque chose

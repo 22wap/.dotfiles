@@ -1,0 +1,21 @@
+# Stow's default ignore list (a local file replaces it, so it is repeated here)
+RCS
+.+,v
+CVS
+\.\#.+
+\.cvsignore
+\.svn
+_darcs
+\.hg
+\.git
+\.gitignore
+\.gitmodules
+.+~
+\#.*\#
+^/README.*
+^/LICENSE.*
+^/COPYING
+# Machine-local absolute links written by omarchy-agent-skills-link through
+# ~/.gemini/config/skills (a link into this package); Omarchy links them into
+# ~/.claude/skills itself.
+^/\.claude/skills/omarchy.*

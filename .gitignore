@@ -17,17 +17,19 @@ zsh/.zsh_history
 
 # Skill secrets never go in git — tokens live in Seafile (~/.secrets). *.env.example is OK.
 claude/.claude/skills/**/*.env
-# gdp skill: machine-local symlink into the eduplanner checkout (setup-debian.sh)
+# gdp skill: machine-local symlink into the eduplanner checkout (setup/debian.sh)
 claude/.claude/skills/gdp
+# Omarchy's skills: absolute links written by omarchy-agent-skills-link through
+# ~/.gemini/config/skills (a link into this package). Also ignored by stow (claude/.stow-local-ignore).
+claude/.claude/skills/omarchy*
 
 # herdr runtime (logs, session state, release notes) — config.toml stays tracked
 herdr/.config/herdr/*.log
 herdr/.config/herdr/session.json
 herdr/.config/herdr/release-notes.json
 
-# herdr-app writes these into every mod folder on start (editor types) — regenerated
-herdr/.config/herdr-app/mods/*/gpui-kit.d.ts
-herdr/.config/herdr-app/mods/*/jsconfig.json
+# herdr-app mods are not in this repo (Eduvia's live in the eduvia repo: tools/herdr/install.sh)
+herdr/.config/herdr-app/mods/
 
 # bin: only hand-written scripts belong here — exclude compiled binaries
 # (herdr ~13MB, omp ~157MB) and pip-installed fonttools entry-point wrappers.
@@ -38,9 +40,8 @@ bin/.local/bin/ttx
 bin/.local/bin/pyftsubset
 bin/.local/bin/pyftmerge
 
-# Codex runtime state (~/.codex is a folded stow symlink into this package, so
-# Codex writes its dbs/logs/session dirs straight into the repo). Only AGENTS.md
-# is tracked; ignore everything else Codex generates.
+# Codex runtime state lives in a real ~/.codex (setup creates it before stowing, so
+# only AGENTS.md is linked). Guard in case ~/.codex ever gets folded into the repo again.
 claude/.codex/*
 !claude/.codex/AGENTS.md
 

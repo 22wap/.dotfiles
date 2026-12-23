@@ -8,7 +8,7 @@ Ce fichier (`~/.claude/CLAUDE.md`) est un **symlink** géré par [GNU Stow](http
 - **Source réelle** : `~/.dotfiles/claude/.claude/CLAUDE.md`
 - **Setup** : `~/.dotfiles/setup.sh` (le package `claude` est dans la liste `PACKAGES`)
 
-Je travaille **de la même manière sur tous mes OS** : chaque machine clone le repo dotfiles dans `~/.dotfiles` puis exécute `setup.sh` (macOS) ou `setup-arch.sh` (Arch / Omarchy), qui fait `stow --target="$HOME" claude` (entre autres).
+Je travaille **de la même manière sur tous mes OS** : chaque machine clone le repo dotfiles dans `~/.dotfiles` puis exécute `setup.sh` (macOS, Arch / Omarchy, Debian), qui fait `stow --target="$HOME" claude` (entre autres).
 
 **Règles pour Claude** :
 - Toute modification de `~/.claude/CLAUDE.md` édite en réalité le fichier du repo dotfiles via le symlink — c'est voulu.
