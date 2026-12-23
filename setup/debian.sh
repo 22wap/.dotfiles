@@ -84,10 +84,12 @@ ZSHRC
     # No GitHub push credentials in the container: autosync only pulls.
     git -C "$DOTFILES_DIR" config dotfiles.sync pull-only
   fi
-  # gdp skill (GDP Eduvia) lives in the eduplanner repo; link it from whichever Eduvia checkout exists.
-  local ep
-  for ep in "$HOME/Documents/eduvia/eduplanner" "$HOME/eduvia/eduplanner"; do
-    if [ -d "$ep/docs/agents/gdp" ]; then ln -sfn "$ep/docs/agents/gdp" "$HOME/.claude/skills/gdp"; break; fi
+  # gdp skill (GDP Eduvia): in the eduvia repo (.claude/skills/gdp), or in older checkouts
+  # eduplanner/docs/agents/gdp; link it globally from whichever exists.
+  local src
+  for src in "$HOME/Documents/eduvia/.claude/skills/gdp" "$HOME/eduvia/.claude/skills/gdp" \
+             "$HOME/Documents/eduvia/eduplanner/docs/agents/gdp" "$HOME/eduvia/eduplanner/docs/agents/gdp"; do
+    if [ -d "$src" ]; then ln -sfn "$src" "$HOME/.claude/skills/gdp"; break; fi
   done
 }
 
