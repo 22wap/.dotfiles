@@ -355,8 +355,11 @@ EOF
   esac
   if [ "$action" = status ] && [ -f "$SYNC_LOG" ]; then
     hint "last run: $(grep '^\[' "$SYNC_LOG" | tail -1 | tr -d '[]')"
-    if grep -q 'dotfiles sync:' <(tail -20 "$SYNC_LOG"); then hint "last problem: $(grep 'dotfiles sync:' "$SYNC_LOG" | tail -1)"; fi
+    local problem   # from the last run only
+    problem=$(awk '/^\[/{p=""} /dotfiles sync:/{p=$0} END{print p}' "$SYNC_LOG")
+    [ -n "$problem" ] && warn "last run failed: ${problem#dotfiles sync: }"
   fi
+  return 0
 }
 
 cmd_status() {
