@@ -129,13 +129,22 @@ Linux. Usage: `omarchy-we set <n|id|title>`, `next`/`prev`/`random`, `stop`.
 ## Day to day: `dotfiles`
 
 ```bash
-dotfiles sync      # pull (fast-forward), restow, relink agents, quick health check
+dotfiles sync      # commit local edits, pull --rebase, push, restow, relink agents
+dotfiles autosync  # status; `on [MIN]` / `off`: run `sync --auto` every MIN min (default 15)
 dotfiles doctor    # stow links overwritten by apps, dangling links, agent links,
                    # secrets in tracked files, missing tools, zsh startup time
 dotfiles status    # local changes, incoming and unpushed commits
 dotfiles edit zsh  # open the repo, a package or a file in $EDITOR
 dotfiles scan --all  # secret scan of every tracked file
 ```
+
+**Autosync** (enabled by `setup.sh`): a systemd user timer on Linux, launchd on macOS,
+crontab elsewhere, runs `dotfiles sync --auto` every 15 min and 2 min after boot. It
+commits edits to *tracked* files (`sync(<host>): <files>`) once they have been left alone
+for 2 minutes, so a file being edited is never caught halfway; new files still need a
+`git add`. Then `pull --rebase`, push, restow. A conflict, a refused commit (secret scan)
+or a network error aborts cleanly and sends a desktop notification. Log:
+`~/.local/state/dotfiles/sync.log`.
 
 A pre-commit hook (`.githooks/pre-commit`, enabled by `setup.sh` through
 `core.hooksPath`) runs `dotfiles scan --staged` and blocks a commit whose added lines

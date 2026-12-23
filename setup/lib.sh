@@ -198,6 +198,15 @@ df_chsh() {   # set zsh as login shell; headless Debian has no password prompt â
 
 df_hooks() { _df_dir; git -C "$DOTFILES_DIR" config core.hooksPath .githooks; }
 
+# Two-way sync every 15 min (systemd user timer / launchd / crontab): `dotfiles autosync`.
+df_autosync() {
+  _df_dir
+  local f="$DOTFILES_DIR/bin/.local/bin/dotfiles"
+  [ -x "$f" ] || return 0
+  df_step "Enabling dotfiles autosync..."
+  "$f" autosync on || df_warn "autosync not enabled: run dotfiles autosync on"
+}
+
 df_doctor() {
   _df_dir
   local f="$DOTFILES_DIR/bin/.local/bin/dotfiles"

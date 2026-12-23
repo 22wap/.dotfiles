@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # dotfiles — day-to-day companion of ~/.dotfiles (setup.sh does the first install).
 #   dotfiles doctor        health check: stow links, agent links, secrets, tools, shell speed
-#   dotfiles sync          pull (fast-forward only), restow, relink agents, quick doctor
+#   dotfiles sync [--auto] commit local edits, pull --rebase, push, restow, relink agents
+#   dotfiles autosync [on [MIN]|off|status]  run `sync --auto` every MIN minutes (default 15)
 #   dotfiles status        what changed here and versus origin
 #   dotfiles edit [what]   open the repo (or a package/file in it) in $EDITOR
 #   dotfiles scan [--staged|--all]  look for secrets (staged lines by default; the pre-commit hook)
@@ -141,6 +142,7 @@ check_repo() {
   [ "$1" -gt 0 ] && warn "$1 commit(s) behind origin (last fetch) — dotfiles sync"
   [ "$2" -gt 0 ] && warn "$2 commit(s) not pushed — git -C ~/.dotfiles push"
   [ "$1" -eq 0 ] && [ "$2" -eq 0 ] && ok "in sync with origin (last fetch)"
+  cmd_autosync status
 }
 
 check_tools() {
@@ -186,21 +188,169 @@ cmd_doctor() {
 }
 
 # ── sync / status / edit ──────────────────────────────────────────────
+SYNC_LOG="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/sync.log"
+SETTLE_SECONDS=120   # --auto leaves files edited less than this ago for the next run
+
+_notify() {   # desktop notification when available (unattended runs), always on stderr
+  echo "dotfiles sync: $*" >&2
+  command -v notify-send >/dev/null 2>&1 && notify-send -a dotfiles -u normal "dotfiles sync" "$*" 2>/dev/null
+  [ "$(uname -s)" = Darwin ] && osascript -e "display notification \"$*\" with title \"dotfiles sync\"" 2>/dev/null
+  return 0
+}
+
+# Commits tracked edits (git add -u: new files still need an explicit `git add`).
+# --auto: only files left alone for SETTLE_SECONDS, so an editor or an agent mid-change
+# is not caught halfway. The pre-commit secret scan applies.
+_sync_commit() {
+  local auto=$1 now f m files=()
+  now=$(date +%s)
+  while IFS= read -r -d '' f; do
+    if [ "$auto" = 1 ] && [ -e "$f" ]; then
+      m=$(stat -c %Y "$f" 2>/dev/null || stat -f %m "$f")
+      [ $((now - m)) -lt "$SETTLE_SECONDS" ] && continue
+    fi
+    files+=("$f")
+  done < <(git diff --name-only -z HEAD)
+  [ "${#files[@]}" -eq 0 ] && return 0
+  git add -- "${files[@]}" || return 1
+  local host; host=$(hostname -s 2>/dev/null || hostname)
+  if ! git commit --quiet -m "sync($host): ${files[*]}" -m "Automatic commit by \`dotfiles sync\`."; then
+    git reset --quiet -- "${files[@]}"
+    _notify "commit refused (secret scan?) for: ${files[*]}"
+    return 1
+  fi
+  printf '  committed %s\n' "${files[*]}"
+}
+
 cmd_sync() {
+  local auto=0
+  [ "${1:-}" = --auto ] && auto=1
   cd "$DOTFILES_DIR" || exit 1
+  if [ "$auto" = 1 ]; then
+    mkdir -p "$(dirname "$SYNC_LOG")"
+    exec >>"$SYNC_LOG" 2>&1
+    printf '\n[%s]\n' "$(date '+%F %T')"
+    # Single run at a time (timer + manual run).
+    exec 9>"$(dirname "$SYNC_LOG")/sync.lock"
+    if command -v flock >/dev/null 2>&1; then   # not on macOS: launchd never overlaps runs anyway
+      flock -n 9 || { echo "another sync is running"; return 0; }
+    fi
+  fi
+  if [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ] || [ -f .git/MERGE_HEAD ]; then
+    _notify "a rebase or merge is in progress in ~/.dotfiles: finish it, then dotfiles sync"
+    return 1
+  fi
+
+  printf '%s==>%s commit local changes\n' "$C$B" "$R"
+  _sync_commit "$auto" || return 1
+
   local before; before=$(git rev-parse HEAD)
   printf '%s==>%s pull\n' "$C$B" "$R"
-  git pull --ff-only --quiet || { echo "pull failed (local changes or diverged): dotfiles status" >&2; return 1; }
+  if ! git pull --rebase --autostash --quiet; then
+    git rebase --abort 2>/dev/null
+    _notify "pull failed (conflict or network); nothing changed — run dotfiles status"
+    return 1
+  fi
   if [ "$before" != "$(git rev-parse HEAD)" ]; then
     git --no-pager log --oneline --no-decorate "$before..HEAD" | sed 's/^/  /'
   else
     echo "  already up to date"
   fi
+
+  if [ -n "$(git rev-list '@{u}..HEAD' 2>/dev/null)" ]; then
+    printf '%s==>%s push\n' "$C$B" "$R"
+    git push --quiet || { _notify "push failed (network or auth)"; return 1; }
+    git --no-pager log --oneline --no-decorate '@{u}@{1}..@{u}' 2>/dev/null | sed 's/^/  /'
+  fi
+
   printf '%s==>%s restow\n' "$C$B" "$R"
-  df_stow >/dev/null
+  df_stow >/dev/null || { _notify "restow failed: dotfiles doctor"; return 1; }
   df_link_agents
   df_hooks
-  cmd_doctor --quick
+  [ "$auto" = 1 ] || cmd_doctor --quick
+}
+
+# ── autosync: systemd user timer (Linux), launchd (macOS), else crontab ──
+_unit_dir="$HOME/.config/systemd/user"
+_plist="$HOME/Library/LaunchAgents/fr.nobrega.dotfiles-sync.plist"
+_cron_tag="# dotfiles-autosync"
+
+_autosync_backend() {
+  if [ "$(uname -s)" = Darwin ]; then echo launchd
+  elif command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then echo systemd
+  else echo cron; fi
+}
+
+cmd_autosync() {
+  local action=${1:-status} min=${2:-15} bin="$HOME/.local/bin/dotfiles"
+  local path_env="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+  case "$min" in ''|*[!0-9]*) echo "interval must be minutes" >&2; return 2 ;; esac
+  case "$(_autosync_backend):$action" in
+    systemd:on)
+      mkdir -p "$_unit_dir"
+      cat >"$_unit_dir/dotfiles-sync.service" <<EOF
+[Unit]
+Description=Sync ~/.dotfiles (commit, pull --rebase, push, restow)
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PATH=$path_env
+ExecStart=$bin sync --auto
+EOF
+      cat >"$_unit_dir/dotfiles-sync.timer" <<EOF
+[Unit]
+Description=Sync ~/.dotfiles every $min minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=${min}min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+      systemctl --user daemon-reload && systemctl --user enable --now dotfiles-sync.timer >/dev/null 2>&1 \
+        && ok "autosync on: systemd timer, every $min min (log: $SYNC_LOG)" ;;
+    systemd:off)
+      systemctl --user disable --now dotfiles-sync.timer >/dev/null 2>&1
+      rm -f "$_unit_dir/dotfiles-sync.service" "$_unit_dir/dotfiles-sync.timer"
+      systemctl --user daemon-reload; ok "autosync off" ;;
+    systemd:status)
+      if systemctl --user is-active --quiet dotfiles-sync.timer; then
+        ok "autosync on (systemd timer): next $(systemctl --user show dotfiles-sync.timer -P NextElapseUSecRealtime)"
+      else warn "autosync off — dotfiles autosync on"; fi ;;
+    launchd:on)
+      mkdir -p "$(dirname "$_plist")"
+      cat >"$_plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>fr.nobrega.dotfiles-sync</string>
+  <key>ProgramArguments</key><array><string>$bin</string><string>sync</string><string>--auto</string></array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>$path_env</string></dict>
+  <key>StartInterval</key><integer>$((min * 60))</integer>
+  <key>RunAtLoad</key><true/>
+</dict></plist>
+EOF
+      launchctl unload "$_plist" 2>/dev/null; launchctl load "$_plist" && ok "autosync on: launchd, every $min min (log: $SYNC_LOG)" ;;
+    launchd:off) launchctl unload "$_plist" 2>/dev/null; rm -f "$_plist"; ok "autosync off" ;;
+    launchd:status)
+      if launchctl list 2>/dev/null | grep -q fr.nobrega.dotfiles-sync; then ok "autosync on (launchd)"
+      else warn "autosync off — dotfiles autosync on"; fi ;;
+    cron:on)
+      { crontab -l 2>/dev/null | grep -v "$_cron_tag"; echo "*/$min * * * * PATH=$path_env $bin sync --auto $_cron_tag"; } | crontab - \
+        && ok "autosync on: crontab, every $min min (log: $SYNC_LOG)" ;;
+    cron:off) crontab -l 2>/dev/null | grep -v "$_cron_tag" | crontab -; ok "autosync off" ;;
+    cron:status)
+      if crontab -l 2>/dev/null | grep -q "$_cron_tag"; then ok "autosync on (crontab)"
+      else warn "autosync off — dotfiles autosync on"; fi ;;
+    *) echo "usage: dotfiles autosync [on [MIN]|off|status]" >&2; return 2 ;;
+  esac
+  if [ "$action" = status ] && [ -f "$SYNC_LOG" ]; then
+    hint "last run: $(grep '^\[' "$SYNC_LOG" | tail -1 | tr -d '[]')"
+    if grep -q 'dotfiles sync:' <(tail -20 "$SYNC_LOG"); then hint "last problem: $(grep 'dotfiles sync:' "$SYNC_LOG" | tail -1)"; fi
+  fi
 }
 
 cmd_status() {
@@ -224,11 +374,12 @@ cmd_edit() {
   cd "$DOTFILES_DIR" && ${EDITOR:-nvim} "$target"
 }
 
-usage() { sed -n '2,7s/^# \{0,1\}//p' "$self"; }
+usage() { sed -n '2,8s/^# \{0,1\}//p' "$self"; }
 
 case "${1:-}" in
   doctor) shift; cmd_doctor "$@" ;;
-  sync)   cmd_sync ;;
+  sync)   shift; cmd_sync "$@" ;;
+  autosync) shift; cmd_autosync "$@" ;;
   status) cmd_status ;;
   edit)   shift; cmd_edit "$@" ;;
   scan)   shift; cmd_scan "$@" ;;

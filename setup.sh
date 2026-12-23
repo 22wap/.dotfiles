@@ -62,6 +62,7 @@ df_gitea_login
 _hook platform_finish
 df_chsh
 df_hooks
+df_autosync
 
 echo ""
 df_step "Done! Restart your shell or run: exec zsh"
