@@ -111,14 +111,13 @@ check_agents() {
     elif [ -e "$l" ]; then warn "${l/#$HOME/~} is a real file, not a link to the repo"
     else fail "${l/#$HOME/~} missing — dotfiles sync"; fi
   done
-  if [ -L "$HOME/.codex" ]; then
-    fail "~/.codex is a link into the repo: Codex writes its state into ~/.dotfiles"
-    hint "rm ~/.codex && mkdir ~/.codex && mv ~/.dotfiles/claude/.codex/* ~/.codex/ (keep AGENTS.md), then dotfiles sync"
-  fi
-  if [ -L "$HOME/.omp" ] || [ -L "$HOME/.omp/agent" ]; then
-    fail "~/.omp is folded into the repo: OMP writes sessions and dbs into ~/.dotfiles"
-    hint "unstow omp, move the state back to a real ~/.omp/agent, then: dotfiles sync"
-  fi
+  # Folded dirs: a link into the repo means tools write their state into ~/.dotfiles.
+  for l in .local/bin .claude .codex .omp .omp/agent .config; do
+    if [ -L "$HOME/$l" ]; then
+      fail "~/$l is a link into the repo: tools write their state into ~/.dotfiles"
+      hint "rm ~/$l && mkdir ~/$l, move the untracked files from the repo into it, then: dotfiles sync"
+    fi
+  done
   if [ -L "$HOME/.omp/agent/models.yml" ]; then
     warn "~/.omp/agent/models.yml is a link; it must stay machine-local (holds eduvia-ai keys)"
   fi

@@ -66,7 +66,7 @@ df_stow() {   # idempotent restow of every package; pass -v for verbose stow
   # state out of the repo: Codex runtime state (only AGENTS.md is linked),
   # herdr-app mods/layouts, .gemini/config, OMP's agent dirs (sessions, dbs, models.yml).
   mkdir -p "$HOME/.codex" "$HOME/.config/herdr-app/mods" "$HOME/.config/herdr-app/layouts" "$HOME/.gemini/config"
-  mkdir -p "$HOME/.omp/agent"
+  mkdir -p "$HOME/.omp/agent" "$HOME/.local/bin" "$HOME/.claude" "$HOME/.config"
   local d
   for d in "$DOTFILES_DIR"/omp/.omp/profiles/*/agent; do
     [ -d "$d" ] && mkdir -p "$HOME/.omp/profiles/$(basename "$(dirname "$d")")/agent"
