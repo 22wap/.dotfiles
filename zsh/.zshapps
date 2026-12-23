@@ -1,4 +1,10 @@
-# Runtimes (node, ruby, java…): mise only — it also reads .ruby-version / .node-version.
+# Runtimes (node, ruby, java…): mise — it also reads .ruby-version / .node-version.
+# rbenv only on machines that still have rbenv-built rubies (2serv-2); mise, activated
+# after it, wins for anything it manages.
+if [[ -n $(print -l ~/.rbenv/versions/*(N/)) ]]; then
+  path=(~/.rbenv/bin $path)
+  (( $+commands[rbenv] )) && eval "$(rbenv init - --no-rehash zsh)"
+fi
 (( $+commands[mise] )) && eval "$(mise activate zsh)"
 
 # direnv

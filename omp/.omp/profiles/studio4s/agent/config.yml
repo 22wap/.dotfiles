@@ -1,0 +1,15 @@
+composer:
+  predictions: false
+  shape: band
+recap:
+  enabled: false
+modelRoles:
+  default: anthropic/claude-opus-5-6:medium
+  escalate: anthropic/claude-opus-5-5:high
+  smol: anthropic/claude-haiku-5-5:low
+symbolPreset: unicode
+theme:
+  dark: titanium
+update:
+  auto: true
+setupVersion: 3
