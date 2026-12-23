@@ -264,7 +264,14 @@ cmd_sync() {
   fi
 
   printf '%s==>%s restow\n' "$C$B" "$R"
-  df_stow >/dev/null || { _notify "restow failed: dotfiles doctor"; return 1; }
+  # stow 2.3 (Debian 12) prints a harmless "BUG in find_stowed_path" for absolute links
+  # such as ~/.secrets; keep real errors only.
+  local out
+  if ! out=$(df_stow 2>&1); then
+    printf '%s\n' "$out" | grep -v 'BUG in find_stowed_path' >&2
+    _notify "restow failed: dotfiles doctor"
+    return 1
+  fi
   df_link_agents
   df_hooks
   [ "$auto" = 1 ] || cmd_doctor --quick
