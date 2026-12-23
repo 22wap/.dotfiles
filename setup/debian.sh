@@ -78,6 +78,11 @@ platform_post_stow() {
 [ -r /etc/profile.d/remote-eduvia.sh ] && . /etc/profile.d/remote-eduvia.sh
 ZSHRC
     if [ -d "$HOME/eduvia/.git" ]; then git -C "$HOME/eduvia" config user.email arthur@eduvia.app; fi
+    # Eduvia identity for every repo here, outside the shared ~/.gitconfig (included from it).
+    git config --file "$HOME/.gitconfig.local" user.name "Arthur Nobrega"
+    git config --file "$HOME/.gitconfig.local" user.email arthur@eduvia.app
+    # No GitHub push credentials in the container: autosync only pulls.
+    git -C "$DOTFILES_DIR" config dotfiles.sync pull-only
   fi
   # gdp skill (GDP Eduvia) lives in the eduplanner repo; link it from whichever Eduvia checkout exists.
   local ep

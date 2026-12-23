@@ -244,8 +244,13 @@ cmd_sync() {
     return 1
   fi
 
-  printf '%s==>%s commit local changes\n' "$C$B" "$R"
-  _sync_commit "$auto" || return 1
+  # `git config dotfiles.sync pull-only`: a clone without push rights (remote-eduvia) only pulls.
+  local pull_only=0
+  [ "$(git config dotfiles.sync)" = pull-only ] && pull_only=1
+  if [ "$pull_only" = 0 ]; then
+    printf '%s==>%s commit local changes\n' "$C$B" "$R"
+    _sync_commit "$auto" || return 1
+  fi
 
   local before; before=$(git rev-parse HEAD)
   printf '%s==>%s pull\n' "$C$B" "$R"
@@ -260,7 +265,7 @@ cmd_sync() {
     echo "  already up to date"
   fi
 
-  if [ -n "$(git rev-list '@{u}..HEAD' 2>/dev/null)" ]; then
+  if [ "$pull_only" = 0 ] && [ -n "$(git rev-list '@{u}..HEAD' 2>/dev/null)" ]; then
     printf '%s==>%s push\n' "$C$B" "$R"
     git push --quiet || { _notify "push failed (network or auth)"; return 1; }
     git --no-pager log --oneline --no-decorate '@{u}@{1}..@{u}' 2>/dev/null | sed 's/^/  /'
@@ -357,6 +362,8 @@ EOF
       else warn "autosync off — dotfiles autosync on"; fi ;;
     *) echo "usage: dotfiles autosync [on [MIN]|off|status]" >&2; return 2 ;;
   esac
+  [ "$action" = status ] && [ "$(git -C "$DOTFILES_DIR" config dotfiles.sync)" = pull-only ] \
+    && hint "pull-only clone: local edits are never committed or pushed from here"
   if [ "$action" = status ] && [ -f "$SYNC_LOG" ]; then
     hint "last run: $(grep '^\[' "$SYNC_LOG" | tail -1 | tr -d '[]')"
     local problem   # from the last run only

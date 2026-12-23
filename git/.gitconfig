@@ -23,3 +23,6 @@
 	conflictStyle = zdiff3
 [diff]
 	colorMoved = default
+# Machine-local overrides (identity on remote-eduvia…); a missing file is ignored. Keep last.
+[include]
+	path = ~/.gitconfig.local
