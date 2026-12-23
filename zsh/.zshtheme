@@ -1,73 +1,146 @@
 VIRTUAL_ENV_DISABLE_PROMPT=1
 
 # ------------------------------------------
-# Prompt (ASCII only: no Nerd Font / Powerline glyphs)
-#   [host] [ dir ] branch*  (venv)
-#   >
-# The git part is computed in the background (zle -F) so a big repo never
-# delays the prompt; it appears a few ms later.
+# Prompt: adapts to the terminal width (standard Unicode, no Nerd Font glyphs).
+#   wide   (>= 110 cols)  .../apps/qualivia · feat/x* · ⏱ 4s · node 26.15 · ruby 4.0 · ⚙ 1
+#                         ❯                                                      ✗ 1
+#   medium (70-109)       ~/Documents/eduvia/apps/qualivia feat/x* 4s ⚙1
+#                         ❯                                                      ✗ 1
+#   narrow (< 70)         qualivia feat/x* ❯                                  4s ✗1
+# ❯ turns red after a failed command. Git (and, when wide, the node/ruby versions
+# of the project) is computed in the background (zle -F) so the prompt never waits.
+# Once a command runs, its prompt shrinks to "❯ command" (transient prompt).
 # ------------------------------------------
 setopt prompt_subst
-autoload -Uz add-zsh-hook
+zmodload zsh/datetime
+autoload -Uz add-zsh-hook add-zle-hook-widget
 
-typeset -g _prompt_git="" _prompt_git_fd=""
+typeset -g _p_git="" _p_dirty="" _p_node="" _p_ruby="" _p_fd="" _p_t0="" _p_dur=""
 
-_prompt_build() {
-  local host_segment=""
-  [[ -n $SSH_CONNECTION ]] && host_segment="%F{#1a1b26}%K{#bb9af7}%B %m %b%k%f "
-  # Ternary delimiter must not be '.': it would swallow the "..." and blank the path at depth >= 4.
-  local dir_segment="${host_segment}%F{#1a1b26}%K{#7dcfff}%B %(4~|.../%3~|%~) %b%k%f"
+# Colors (Tokyo Night)
+typeset -gA _pc=(dir '#7dcfff' git '#bb9af7' dirty '#e0af68' dur '#e0af68' sep '#565f89'
+                 node '#9ece6a' ruby '#f7768e' jobs '#7aa2f7' host '#bb9af7' venv '#e0af68')
 
-  local git_segment=""
-  if [[ -n $_prompt_git ]]; then
-    local branch=${_prompt_git%\*}
-    git_segment=" %F{#bb9af7}${branch//\%/%%}%f"
-    [[ $_prompt_git == *\* ]] && git_segment+="%F{#e0af68}*%f"
+_p_fmt_dur() {   # seconds -> 4s / 1m12s / 1h03m
+  local s=$1
+  if (( s >= 3600 )); then printf '%dh%02dm' $((s / 3600)) $((s % 3600 / 60))
+  elif (( s >= 60 )); then printf '%dm%02ds' $((s / 60)) $((s % 60))
+  else printf '%ds' $s; fi
+}
+
+_p_build() {
+  local cols=${COLUMNS:-80} sep="%F{$_pc[sep]} · %f"
+  local host="" venv="" git="" dur="" jobs="" runtimes=""
+  local ok_arrow="%(?.%F{magenta}.%F{red})%B❯%b%f"
+  [[ -n $SSH_CONNECTION ]] && host="%F{$_pc[host]}%B%m%b%f "
+  [[ -n $VIRTUAL_ENV ]] && venv="%F{$_pc[venv]}(${VIRTUAL_ENV:t})%f"
+  if [[ -n $_p_git ]]; then
+    # Long branch names are cut from the right: 40 chars wide, 30 medium, 20 narrow.
+    local max=$(( cols >= 110 ? 40 : cols >= 70 ? 30 : 20 ))
+    git="%F{$_pc[git]}%${max}>…>${_p_git//\%/%%}%>>%f"
+    [[ -n $_p_dirty ]] && git+="%F{$_pc[dirty]}*%f"
   fi
+  [[ -n $_p_dur ]] && dur="%F{$_pc[dur]}$_p_dur%f"
+  RPROMPT="%(?..%F{red}%B✗ %?%b%f)"
 
-  local venv_segment=""
-  [[ -n $VIRTUAL_ENV ]] && venv_segment=" %F{yellow}(${VIRTUAL_ENV:t})%f"
-
-  PROMPT=$'\n\n'"${dir_segment}${git_segment}${venv_segment}"$'\n'"%F{magenta}%B>%b%f "
-  RPROMPT="%(?..%F{red}%Bx %?%b%f)"
+  if (( cols >= 110 )); then
+    jobs="%(1j.%F{$_pc[jobs]}⚙ %j%f.)"
+    [[ -n $_p_node ]] && runtimes+="%F{$_pc[node]}node $_p_node%f"
+    [[ -n $_p_ruby ]] && runtimes+="${runtimes:+ }%F{$_pc[ruby]}ruby $_p_ruby%f"
+    local line="${host}%F{$_pc[dir]}%B%(4~|.../%3~|%~)%b%f" part durpart=""
+    [[ -n $dur ]] && durpart="%F{$_pc[dur]}⏱%f $dur"
+    for part in "$git" "$durpart" "$runtimes" "$venv"; do
+      [[ -n $part ]] && line+="$sep$part"
+    done
+    line+="%(1j.$sep$jobs.)"
+    PROMPT=$'\n\n'"$line"$'\n'"$ok_arrow "
+  elif (( cols >= 70 )); then
+    local line="${host}%F{$_pc[dir]}%$(( cols / 2 ))<...<%~%<<%f"   # path cut from the left at half the width
+    [[ -n $git ]] && line+=" $git"
+    [[ -n $dur ]] && line+=" $dur"
+    [[ -n $venv ]] && line+=" $venv"
+    line+="%(1j. %F{$_pc[jobs]}⚙%j%f.)"
+    PROMPT=$'\n\n'"$line"$'\n'"$ok_arrow "
+  else
+    PROMPT=$'\n'"${host}%F{$_pc[dir]}%B%1~%b%f${git:+ $git} $ok_arrow "
+    RPROMPT="${dur:+$dur }%(1j.%F{$_pc[jobs]}⚙%j%f .)%(?..%F{red}%B✗%?%b%f)"
+  fi
 }
 
-# Prints "branch" or "branch*" (tracked changes), nothing outside a repo.
-_prompt_git_info() {
-  local b
-  b=$(git symbolic-ref --short -q HEAD 2>/dev/null || git rev-parse --short -q HEAD 2>/dev/null) || return
-  [[ -n $(git status --porcelain --untracked-files=no --ignore-submodules=dirty 2>/dev/null | head -c1) ]] && b+="*"
-  print -r -- "$b"
+# Background worker: "branch␟dirty␟node␟ruby". Runtimes only when wide
+# and the repo (or folder) looks like a node/ruby project.
+_p_info() {
+  local wide=$1 branch dirty="" node="" ruby="" root
+  branch=$(git symbolic-ref --short -q HEAD 2>/dev/null || git rev-parse --short -q HEAD 2>/dev/null)
+  if [[ -n $branch ]]; then
+    [[ -n $(git status --porcelain --untracked-files=no --ignore-submodules=dirty 2>/dev/null | head -c1) ]] && dirty=1
+    root=$(git rev-parse --show-toplevel 2>/dev/null)
+  fi
+  if (( wide )); then
+    local d
+    for d in $PWD $root; do
+      [[ -z $node && -f $d/package.json ]] && (( $+commands[node] )) && node=$(node -v 2>/dev/null)
+      [[ -z $ruby && ( -f $d/Gemfile || -f $d/.ruby-version ) ]] && (( $+commands[ruby] )) && ruby=$(ruby -e 'print RUBY_VERSION' 2>/dev/null)
+    done
+    node=${${node#v}%.*}; ruby=${ruby%.*}
+  fi
+  print -r -- "$branch"$'\x1f'"$dirty"$'\x1f'"$node"$'\x1f'"$ruby"   # unit separator: empty fields survive
 }
 
-_prompt_git_close() {
-  [[ -z $_prompt_git_fd ]] && return
-  zle -F $_prompt_git_fd 2>/dev/null
-  exec {_prompt_git_fd}<&-
-  _prompt_git_fd=""
+_p_close() {
+  [[ -z $_p_fd ]] && return
+  zle -F $_p_fd 2>/dev/null
+  exec {_p_fd}<&-
+  _p_fd=""
 }
 
-_prompt_git_done() {
-  local line=""
+_p_done() {
+  local line="" g d n r
   read -r -u $1 line
-  _prompt_git_close
-  [[ $line == "$_prompt_git" ]] && return
-  _prompt_git=$line
-  _prompt_build
+  _p_close
+  local -a f=("${(@ps:\x1f:)line}")
+  g=$f[1] d=$f[2] n=$f[3] r=$f[4]
+  [[ $g == "$_p_git" && $d == "$_p_dirty" && $n == "$_p_node" && $r == "$_p_ruby" ]] && return
+  _p_git=$g _p_dirty=$d _p_node=$n _p_ruby=$r
+  _p_build
   zle reset-prompt
 }
-zle -N _prompt_git_done
+zle -N _p_done
 
-_prompt_precmd() {
-  _prompt_build
-  _prompt_git_close
-  exec {_prompt_git_fd}< <(_prompt_git_info)
-  zle -F -w $_prompt_git_fd _prompt_git_done
+_p_preexec() { _p_t0=$EPOCHREALTIME }
+
+_p_precmd() {
+  _p_dur=""
+  if [[ -n $_p_t0 ]]; then
+    local -i s=$(( EPOCHREALTIME - _p_t0 ))   # integer var: truncates
+    (( s >= 2 )) && _p_dur=$(_p_fmt_dur $s)
+    _p_t0=""
+  fi
+  _p_build
+  _p_close
+  exec {_p_fd}< <(_p_info $(( ${COLUMNS:-80} >= 110 )))
+  zle -F -w $_p_fd _p_done
 }
-_prompt_chpwd() { _prompt_git="" }   # never show the previous folder's branch
 
-add-zsh-hook precmd _prompt_precmd
-add-zsh-hook chpwd _prompt_chpwd
+_p_chpwd() { _p_git="" _p_dirty="" _p_node="" _p_ruby="" }   # never show the previous folder's info
+
+# Transient prompt: once a line is accepted, redraw its prompt as "❯ command".
+_p_line_finish() {
+  PROMPT=$'\n'"%(?.%F{magenta}.%F{red})%B❯%b%f "
+  RPROMPT=""
+  zle .reset-prompt
+}
+
+# Width changed: re-layout the visible prompt.
+TRAPWINCH() {
+  _p_build
+  zle && zle .reset-prompt
+}
+
+add-zsh-hook preexec _p_preexec
+add-zsh-hook precmd _p_precmd
+add-zsh-hook chpwd _p_chpwd
+add-zle-hook-widget line-finish _p_line_finish
 
 # enable color support of less/man and grep/diff/ip (ls is eza, see ~/.zshaliases)
 if (( $+commands[dircolors] )); then

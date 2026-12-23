@@ -12,3 +12,14 @@
 [credential "https://gist.github.com"]
 	helper = 
 	helper = !gh auth git-credential
+[delta]
+	# Used when delta is installed (~/.zshapps sets GIT_PAGER=delta).
+	navigate = true
+	line-numbers = true
+	hyperlinks = true
+	dark = true
+	syntax-theme = Dracula
+[merge]
+	conflictStyle = zdiff3
+[diff]
+	colorMoved = default

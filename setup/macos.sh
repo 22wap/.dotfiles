@@ -17,7 +17,7 @@ platform_install() {
   fi
 
   df_step "Installing packages..."
-  brew install stow eza bat fzf zoxide mise direnv zsh-syntax-highlighting zsh-autosuggestions neovim ripgrep fd lazygit tree-sitter jq tea
+  brew install stow eza bat fzf zoxide mise direnv zsh-syntax-highlighting zsh-autosuggestions neovim ripgrep fd lazygit tree-sitter jq tea atuin git-delta yazi tealdeer
 }
 
 platform_seafcli_install() {   # no unattended install: point to the manual one

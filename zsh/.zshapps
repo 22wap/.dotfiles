@@ -21,6 +21,17 @@ export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always {}'"
 # zoxide: `z foo` jumps, `zi foo` picks with fzf
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 
+# atuin: Ctrl+R searches the whole history (after fzf, so it owns Ctrl+R);
+# Up arrow stays on history-substring-search. Config: ~/.config/atuin (cli package).
+(( $+commands[atuin] )) && eval "$(atuin init zsh --disable-up-arrow)"
+
+# delta: git diff/show/log pager where installed (options in ~/.gitconfig [delta]);
+# set here rather than in .gitconfig so machines without delta keep plain less.
+(( $+commands[delta] )) && export GIT_PAGER=delta
+
+# tealdeer (`tldr`): same config path on Linux and macOS
+export TEALDEER_CONFIG_DIR="$HOME/.config/tealdeer"
+
 # zsh-autosuggestions (zsh-syntax-highlighting is loaded last, in ~/.zshrc)
 for _f in \
   /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh \

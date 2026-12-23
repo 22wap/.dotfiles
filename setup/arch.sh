@@ -24,7 +24,7 @@ platform_install() {
   local pacman_pkgs=(
     stow zsh tmux git zsh-syntax-highlighting zsh-autosuggestions eza bat fzf
     zoxide mise direnv ghostty kitty btop lazydocker keyd jq inotify-tools pipewire
-    neovim ripgrep fd lazygit tea tree-sitter-cli
+    neovim ripgrep fd lazygit tea tree-sitter-cli atuin git-delta yazi tealdeer
   )
   local aur_pkgs=(
     insomnia-bin   # REST/GraphQL client (offline Scratch Pad, no account needed)

@@ -10,7 +10,7 @@ REMOTE_EDUVIA=false
 platform_install() {
   # CORE must succeed; EXTRAS are best-effort (name/availability varies by release).
   local core=(stow zsh tmux git curl ca-certificates unzip jq neovim)
-  local extras=(zsh-syntax-highlighting zsh-autosuggestions eza bat fzf zoxide ripgrep fd-find btop inotify-tools direnv seafile-cli)
+  local extras=(zsh-syntax-highlighting zsh-autosuggestions eza bat fzf zoxide ripgrep fd-find btop inotify-tools direnv git-delta tealdeer seafile-cli)
   local p
 
   df_step "Installing apt packages (core)..."

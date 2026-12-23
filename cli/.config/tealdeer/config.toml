@@ -1,0 +1,19 @@
+# tealdeer (`tldr <command>`): short, example-first help pages.
+[updates]
+auto_update = true
+auto_update_interval_hours = 720
+
+[display]
+compact = false
+use_pager = false
+
+[style.command_name]
+foreground = "cyan"
+bold = true
+
+[style.example_code]
+foreground = "green"
+
+[style.example_variable]
+foreground = "yellow"
+underline = true
