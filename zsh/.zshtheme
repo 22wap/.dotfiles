@@ -4,23 +4,23 @@ VIRTUAL_ENV_DISABLE_PROMPT=1
 # Prompt: minimalist, adapts to the terminal width (standard Unicode, no Nerd Font glyphs).
 # In a git repo the path starts at the repo name (bold): eduvia, eduvia/tools.
 # Elsewhere it is the usual ~ path: ~/Documents, ~/Downloads/randomfolder.
-#   wide   (>= 110 cols)  eduvia/frontend feat/x* 4s node 26.15 ⚙1
-#                         ❯                                                      ✗ 1
-#   medium (70-109)       eduvia/frontend feat/x* 4s ⚙1
-#                         ❯                                                      ✗ 1
-#   narrow (< 70)         eduvia/frontend feat/x* ❯                           4s ✗1
-# ❯ turns red after a failed command. Git (and, when wide, the node/ruby versions
-# of the project) is computed in the background (zle -F) so the prompt never waits.
+#   >= 70 cols   eduvia/frontend feat/x* ⇡2 ⇣1 ≡1
+#                ❯                       ✗ 1  took 4s  node 26.15  ruby 4.0  ⚙1  22:41
+#                (clock only from 110 cols; ⇡⇣ = ahead/behind upstream, ≡ = stashes)
+#   narrow       eduvia/frontend feat/x* ❯                               4s ⚙1 ✗1
+# ❯ turns red after a failed command. Git and the project's node/ruby/python
+# versions are computed in the background (zle -F) so the prompt never waits.
 # Once a command runs, its prompt shrinks to "❯ command" (transient prompt).
 # ------------------------------------------
 setopt prompt_subst
 zmodload zsh/datetime
 autoload -Uz add-zsh-hook add-zle-hook-widget
 
-typeset -g _p_git="" _p_dirty="" _p_node="" _p_ruby="" _p_fd="" _p_t0="" _p_dur=""
+typeset -g _p_fd="" _p_t0="" _p_dur=""
+typeset -gA _pi=()   # async info: branch dirty ahead behind stash node ruby python
 
 # Colors (Tokyo Night)
-typeset -gA _pc=(dir '#7dcfff' git '#bb9af7' dirty '#e0af68' dur '#e0af68'
+typeset -gA _pc=(dir '#7dcfff' git '#bb9af7' dirty '#e0af68' dur '#e0af68' sync '#7aa2f7' muted '#565f89'
                  node '#9ece6a' ruby '#f7768e' jobs '#7aa2f7' host '#bb9af7' venv '#e0af68')
 
 # Sets REPLY to the path, cut from the left to $1 chars (the repo name is never cut).
@@ -48,57 +48,67 @@ _p_fmt_dur() {   # seconds -> 4s / 1m12s / 1h03m
 }
 
 _p_build() {
-  local cols=${COLUMNS:-80} host="" venv="" git="" dur="" jobs="" runtimes="" REPLY
+  local cols=${COLUMNS:-80} host="" git="" sync="" REPLY
   local ok_arrow="%(?.%F{magenta}.%F{red})%B❯%b%f"
+  local err="%(?..%F{red}%B✗ %?%b%f)" jobs="%(1j.%F{$_pc[jobs]}⚙%j%f.)"
   [[ -n $SSH_CONNECTION ]] && host="%F{$_pc[host]}%B%m%b%f "
-  [[ -n $VIRTUAL_ENV ]] && venv="%F{$_pc[venv]}(${VIRTUAL_ENV:t})%f"
-  if [[ -n $_p_git ]]; then
+  if [[ -n $_pi[branch] ]]; then
     # Long branch names are cut from the right: 40 chars wide, 30 medium, 20 narrow.
     local max=$(( cols >= 110 ? 40 : cols >= 70 ? 30 : 20 ))
-    git="%F{$_pc[git]}%${max}>…>${_p_git//\%/%%}%>>%f"
-    [[ -n $_p_dirty ]] && git+="%F{$_pc[dirty]}*%f"
+    git="%F{$_pc[git]}%${max}>…>${_pi[branch]//\%/%%}%>>%f"
+    [[ -n $_pi[dirty] ]] && git+="%F{$_pc[dirty]}*%f"
+    (( _pi[ahead] )) && sync+=" %F{$_pc[sync]}⇡$_pi[ahead]%f"
+    (( _pi[behind] )) && sync+=" %F{$_pc[sync]}⇣$_pi[behind]%f"
+    (( _pi[stash] )) && sync+=" %F{$_pc[muted]}≡$_pi[stash]%f"
   fi
-  [[ -n $_p_dur ]] && dur="%F{$_pc[dur]}$_p_dur%f"
-  RPROMPT="%(?..%F{red}%B✗ %?%b%f)"
-
-  jobs="%(1j. %F{$_pc[jobs]}⚙%j%f.)"
 
   if (( cols >= 70 )); then
     _p_path $(( cols / 2 ))
-    local line="${host}%F{$_pc[dir]}$REPLY%f"
-    [[ -n $git ]] && line+=" $git"
-    [[ -n $dur ]] && line+=" $dur"
-    if (( cols >= 110 )); then   # the extra details when there is room
-      [[ -n $_p_node ]] && line+=" %F{$_pc[node]}node $_p_node%f"
-      [[ -n $_p_ruby ]] && line+=" %F{$_pc[ruby]}ruby $_p_ruby%f"
-    fi
-    [[ -n $venv ]] && line+=" $venv"
-    PROMPT=$'\n\n'"$line$jobs"$'\n'"$ok_arrow "
+    PROMPT=$'\n\n'"${host}%F{$_pc[dir]}$REPLY%f${git:+ $git$sync}"$'\n'"$ok_arrow "
+    # Right of ❯: error, duration, runtimes, venv, jobs, clock (zsh hides it when you type over it).
+    # Every item brings its own leading gap: right-aligned, a leading gap is invisible,
+    # so items that are absent (no error, no job) leave no hole.
+    RPROMPT="$err"
+    [[ -n $_p_dur ]] && RPROMPT+="  %F{$_pc[dur]}took $_p_dur%f"
+    [[ -n $_pi[node] ]] && RPROMPT+="  %F{$_pc[node]}node $_pi[node]%f"
+    [[ -n $_pi[ruby] ]] && RPROMPT+="  %F{$_pc[ruby]}ruby $_pi[ruby]%f"
+    [[ -n $_pi[python] ]] && RPROMPT+="  %F{$_pc[venv]}py $_pi[python]%f"
+    [[ -n $VIRTUAL_ENV ]] && RPROMPT+="  %F{$_pc[venv]}(${VIRTUAL_ENV:t})%f"
+    RPROMPT+="%(1j.  $jobs.)"
+    (( cols >= 110 )) && RPROMPT+="  %F{$_pc[muted]}%D{%H:%M}%f"
   else
     _p_path 25
     PROMPT=$'\n'"${host}%F{$_pc[dir]}$REPLY%f${git:+ $git} $ok_arrow "
-    RPROMPT="${dur:+$dur }%(1j.%F{$_pc[jobs]}⚙%j%f .)%(?..%F{red}%B✗%?%b%f)"
+    # Narrow: ahead/behind/stash and the rest move to the right.
+    RPROMPT="${sync# }"
+    [[ -n $_p_dur ]] && RPROMPT+=" %F{$_pc[dur]}$_p_dur%f"
+    RPROMPT+="%(1j. $jobs.)%(?.. %F{red}%B✗%?%b%f)"
   fi
 }
 
-# Background worker: "branch␟dirty␟node␟ruby". Runtimes only when wide
-# and the repo (or folder) looks like a node/ruby project.
+# Background worker, one line of key=value fields separated by \x1f:
+# branch, dirty, ahead/behind upstream, stash count, and (>= 70 cols) the node /
+# ruby / python versions when the folder or repo is such a project.
 _p_info() {
-  local wide=$1 branch dirty="" node="" ruby="" root
+  local runtimes=$1 branch dirty="" ahead=0 behind=0 stash=0 node="" ruby="" python="" root ab
   branch=$(git symbolic-ref --short -q HEAD 2>/dev/null || git rev-parse --short -q HEAD 2>/dev/null)
   if [[ -n $branch ]]; then
     [[ -n $(git status --porcelain --untracked-files=no --ignore-submodules=dirty 2>/dev/null | head -c1) ]] && dirty=1
+    ab=$(git rev-list --left-right --count 'HEAD...@{upstream}' 2>/dev/null) && { ahead=${ab%%[[:space:]]*}; behind=${ab##*[[:space:]]}; }
+    stash=$(git rev-list --walk-reflogs --count refs/stash 2>/dev/null || print 0)
     root=$(git rev-parse --show-toplevel 2>/dev/null)
   fi
-  if (( wide )); then
+  if (( runtimes )); then
     local d
     for d in $PWD $root; do
       [[ -z $node && -f $d/package.json ]] && (( $+commands[node] )) && node=$(node -v 2>/dev/null)
       [[ -z $ruby && ( -f $d/Gemfile || -f $d/.ruby-version ) ]] && (( $+commands[ruby] )) && ruby=$(ruby -e 'print RUBY_VERSION' 2>/dev/null)
+      [[ -z $python && ( -f $d/pyproject.toml || -f $d/requirements.txt ) ]] && (( $+commands[python3] )) && python=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])' 2>/dev/null)
     done
     node=${${node#v}%.*}; ruby=${ruby%.*}
   fi
-  print -r -- "$branch"$'\x1f'"$dirty"$'\x1f'"$node"$'\x1f'"$ruby"   # unit separator: empty fields survive
+  local US=$'\x1f'
+  print -r -- "branch=$branch${US}dirty=$dirty${US}ahead=$ahead${US}behind=$behind${US}stash=$stash${US}node=$node${US}ruby=$ruby${US}python=$python"
 }
 
 _p_close() {
@@ -109,13 +119,13 @@ _p_close() {
 }
 
 _p_done() {
-  local line="" g d n r
+  local line="" kv
   read -r -u $1 line
   _p_close
-  local -a f=("${(@ps:\x1f:)line}")
-  g=$f[1] d=$f[2] n=$f[3] r=$f[4]
-  [[ $g == "$_p_git" && $d == "$_p_dirty" && $n == "$_p_node" && $r == "$_p_ruby" ]] && return
-  _p_git=$g _p_dirty=$d _p_node=$n _p_ruby=$r
+  typeset -A new=()
+  for kv in "${(@ps:\x1f:)line}"; do new[${kv%%=*}]=${kv#*=}; done
+  [[ "${(kv)new}" == "${(kv)_pi}" ]] && return
+  _pi=("${(@kv)new}")
   _p_build
   zle reset-prompt
 }
@@ -132,11 +142,11 @@ _p_precmd() {
   fi
   _p_build
   _p_close
-  exec {_p_fd}< <(_p_info $(( ${COLUMNS:-80} >= 110 )))
+  exec {_p_fd}< <(_p_info $(( ${COLUMNS:-80} >= 70 )))
   zle -F -w $_p_fd _p_done
 }
 
-_p_chpwd() { _p_git="" _p_dirty="" _p_node="" _p_ruby="" }   # never show the previous folder's info
+_p_chpwd() { _pi=() }   # never show the previous folder's info
 
 # Transient prompt: once a line is accepted, redraw its prompt as "❯ command".
 _p_line_finish() {
