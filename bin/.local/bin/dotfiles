@@ -318,7 +318,7 @@ EOF
       systemctl --user daemon-reload; ok "autosync off" ;;
     systemd:status)
       if systemctl --user is-active --quiet dotfiles-sync.timer; then
-        ok "autosync on (systemd timer): next $(systemctl --user show dotfiles-sync.timer -P NextElapseUSecRealtime)"
+        ok "autosync on (systemd timer): next run $(systemctl --user list-timers dotfiles-sync.timer --no-legend 2>/dev/null | awk '{print $2, $3, "(in", $5 ")"}')"
       else warn "autosync off — dotfiles autosync on"; fi ;;
     launchd:on)
       mkdir -p "$(dirname "$_plist")"
