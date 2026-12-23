@@ -14,7 +14,8 @@ precmd() {
   if [[ -n "$SSH_CONNECTION" ]]; then
     host_segment="%F{#1a1b26}%K{#bb9af7}%B %m %b%k%f "
   fi
-  local dir_segment="${host_segment}%F{#1a1b26}%K{#7dcfff}%B %(4~.../%3~.%~) %b%k%f"
+  # Ternary delimiter must not be '.': it would swallow the "..." and blank the path at depth >= 4.
+  local dir_segment="${host_segment}%F{#1a1b26}%K{#7dcfff}%B %(4~|.../%3~|%~) %b%k%f"
 
   local venv_segment=""
   if [[ -n "$VIRTUAL_ENV" ]]; then
