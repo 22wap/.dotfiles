@@ -9,6 +9,8 @@
 set -uo pipefail
 
 self=$(readlink -f "${BASH_SOURCE[0]}")
+# Tools installed by mise (e.g. delta on Debian 12) are on PATH in zsh only; see them here too.
+[ -d "$HOME/.local/share/mise/shims" ] && PATH="$PATH:$HOME/.local/share/mise/shims"
 DOTFILES_DIR=${DOTFILES_DIR:-$(cd "$(dirname "$self")/../../.." && pwd)}
 export DOTFILES_DIR
 # shellcheck source=../../../setup/lib.sh
