@@ -1,12 +1,14 @@
 VIRTUAL_ENV_DISABLE_PROMPT=1
 
 # ------------------------------------------
-# Prompt: adapts to the terminal width (standard Unicode, no Nerd Font glyphs).
-#   wide   (>= 110 cols)  .../apps/qualivia · feat/x* · ⏱ 4s · node 26.15 · ruby 4.0 · ⚙ 1
+# Prompt: minimalist, adapts to the terminal width (standard Unicode, no Nerd Font glyphs).
+# In a git repo the path starts at the repo name (bold): eduvia, eduvia/tools.
+# Elsewhere it is the usual ~ path: ~/Documents, ~/Downloads/randomfolder.
+#   wide   (>= 110 cols)  eduvia/frontend feat/x* 4s node 26.15 ⚙1
 #                         ❯                                                      ✗ 1
-#   medium (70-109)       ~/Documents/eduvia/apps/qualivia feat/x* 4s ⚙1
+#   medium (70-109)       eduvia/frontend feat/x* 4s ⚙1
 #                         ❯                                                      ✗ 1
-#   narrow (< 70)         qualivia feat/x* ❯                                  4s ✗1
+#   narrow (< 70)         eduvia/frontend feat/x* ❯                           4s ✗1
 # ❯ turns red after a failed command. Git (and, when wide, the node/ruby versions
 # of the project) is computed in the background (zle -F) so the prompt never waits.
 # Once a command runs, its prompt shrinks to "❯ command" (transient prompt).
@@ -18,8 +20,25 @@ autoload -Uz add-zsh-hook add-zle-hook-widget
 typeset -g _p_git="" _p_dirty="" _p_node="" _p_ruby="" _p_fd="" _p_t0="" _p_dur=""
 
 # Colors (Tokyo Night)
-typeset -gA _pc=(dir '#7dcfff' git '#bb9af7' dirty '#e0af68' dur '#e0af68' sep '#565f89'
+typeset -gA _pc=(dir '#7dcfff' git '#bb9af7' dirty '#e0af68' dur '#e0af68'
                  node '#9ece6a' ruby '#f7768e' jobs '#7aa2f7' host '#bb9af7' venv '#e0af68')
+
+# Sets REPLY to the path, cut from the left to $1 chars (the repo name is never cut).
+# Repo root = nearest parent holding .git (dir or file: worktrees, submodules); no git process.
+_p_path() {
+  local d=$PWD root=""
+  while [[ -n $d && $d != / ]]; do
+    [[ -e $d/.git ]] && { root=$d; break; }
+    d=${d:h}
+  done
+  if [[ -n $root && $root != $HOME ]]; then
+    local name=${root:t} rel=${PWD#$root}
+    REPLY="%B${name//\%/%%}%b"
+    [[ -n $rel ]] && REPLY+="%$1<…<${rel//\%/%%}%<<"
+  else
+    REPLY="%$1<…<%~%<<"
+  fi
+}
 
 _p_fmt_dur() {   # seconds -> 4s / 1m12s / 1h03m
   local s=$1
@@ -29,8 +48,7 @@ _p_fmt_dur() {   # seconds -> 4s / 1m12s / 1h03m
 }
 
 _p_build() {
-  local cols=${COLUMNS:-80} sep="%F{$_pc[sep]} · %f"
-  local host="" venv="" git="" dur="" jobs="" runtimes=""
+  local cols=${COLUMNS:-80} host="" venv="" git="" dur="" jobs="" runtimes="" REPLY
   local ok_arrow="%(?.%F{magenta}.%F{red})%B❯%b%f"
   [[ -n $SSH_CONNECTION ]] && host="%F{$_pc[host]}%B%m%b%f "
   [[ -n $VIRTUAL_ENV ]] && venv="%F{$_pc[venv]}(${VIRTUAL_ENV:t})%f"
@@ -43,26 +61,22 @@ _p_build() {
   [[ -n $_p_dur ]] && dur="%F{$_pc[dur]}$_p_dur%f"
   RPROMPT="%(?..%F{red}%B✗ %?%b%f)"
 
-  if (( cols >= 110 )); then
-    jobs="%(1j.%F{$_pc[jobs]}⚙ %j%f.)"
-    [[ -n $_p_node ]] && runtimes+="%F{$_pc[node]}node $_p_node%f"
-    [[ -n $_p_ruby ]] && runtimes+="${runtimes:+ }%F{$_pc[ruby]}ruby $_p_ruby%f"
-    local line="${host}%F{$_pc[dir]}%B%(4~|.../%3~|%~)%b%f" part durpart=""
-    [[ -n $dur ]] && durpart="%F{$_pc[dur]}⏱%f $dur"
-    for part in "$git" "$durpart" "$runtimes" "$venv"; do
-      [[ -n $part ]] && line+="$sep$part"
-    done
-    line+="%(1j.$sep$jobs.)"
-    PROMPT=$'\n\n'"$line"$'\n'"$ok_arrow "
-  elif (( cols >= 70 )); then
-    local line="${host}%F{$_pc[dir]}%$(( cols / 2 ))<...<%~%<<%f"   # path cut from the left at half the width
+  jobs="%(1j. %F{$_pc[jobs]}⚙%j%f.)"
+
+  if (( cols >= 70 )); then
+    _p_path $(( cols / 2 ))
+    local line="${host}%F{$_pc[dir]}$REPLY%f"
     [[ -n $git ]] && line+=" $git"
     [[ -n $dur ]] && line+=" $dur"
+    if (( cols >= 110 )); then   # the extra details when there is room
+      [[ -n $_p_node ]] && line+=" %F{$_pc[node]}node $_p_node%f"
+      [[ -n $_p_ruby ]] && line+=" %F{$_pc[ruby]}ruby $_p_ruby%f"
+    fi
     [[ -n $venv ]] && line+=" $venv"
-    line+="%(1j. %F{$_pc[jobs]}⚙%j%f.)"
-    PROMPT=$'\n\n'"$line"$'\n'"$ok_arrow "
+    PROMPT=$'\n\n'"$line$jobs"$'\n'"$ok_arrow "
   else
-    PROMPT=$'\n'"${host}%F{$_pc[dir]}%B%1~%b%f${git:+ $git} $ok_arrow "
+    _p_path 25
+    PROMPT=$'\n'"${host}%F{$_pc[dir]}$REPLY%f${git:+ $git} $ok_arrow "
     RPROMPT="${dur:+$dur }%(1j.%F{$_pc[jobs]}⚙%j%f .)%(?..%F{red}%B✗%?%b%f)"
   fi
 }
