@@ -99,7 +99,7 @@ drop reports/temp files instead of polluting code repos.
 - **Structure (v2, 2026-11-28)** : notes are filed by *nature*, never by subject. Subjects are connected with `[[links]]`, and it opens as an Obsidian vault.
   - Core: `profile/` (always loaded), `index.md` (generated map).
   - Hubs: `projects/<slug>.md`, with deliverables in `projects/<slug>/reports/`.
-  - Knowledge: `entities/`, `notes/`, `sources/`, `decisions/`, `lessons/`.
+  - Knowledge: `entities/` (one card per person, service, machine…), `notes/`, `sources/`, `decisions/`. Read or extend a card with `_meta/scripts/brain.py`.
   - Raw material: `raw/sessions/` (immutable episodes), `inbox/` (loose captures), `journal/` (written by the nightly dream).
   - Typed YAML frontmatter everywhere, templates in `_meta/templates/`.
 - **Bootstrap** : `setup.sh` syncs the `2brain` lib (the token is already in `secrets`), lays down `~/2brain` + `~/2brain-scratch`, runs `qmd-setup` (local hybrid RAG index over `2brain` + Seafile Drive excluding `secrets/`), and runs `mcp-agents` (wires `qmd` MCP into Antigravity and every OMP profile under `~/.omp/agent/` and `~/.omp/profiles/*/`).

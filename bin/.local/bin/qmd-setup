@@ -38,7 +38,8 @@ DRIVE_CACHE="${QMD_DRIVE_CACHE:-$HOME/.local/share/qmd-drive-cache}"
 # 1. Collections 2brain (source de vérité = Markdown dans ~/2brain)
 if [ -d "$BRAIN" ]; then
   # On passe une collection par dossier logique curé / brut via mask glob
-  ensure_collection "lessons"   "$BRAIN/lessons"   "**/*.md" "Leçons actives validées / auto-appliquées (règles impératives et pièges)."
+  # Leçons fermées le 2026-12-24 : elles noyaient les fiches dans les résultats.
+  qmd collection remove lessons >/dev/null 2>&1 || true
   ensure_collection "decisions" "$BRAIN/decisions" "**/*.md" "Décisions d'architecture et produit (attention à status: accepted vs superseded)."
   ensure_collection "notes"     "$BRAIN/notes"     "**/*.md" "Notes de synthèse et thèses durables (concepts, howto, références)."
   ensure_collection "entities"  "$BRAIN/entities"  "**/*.md" "Entités : personnes, sociétés, services, outils, machines, agents."

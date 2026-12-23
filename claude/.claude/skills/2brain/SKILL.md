@@ -3,8 +3,8 @@ name: 2brain
 description: >-
   Mémoire persistante d'Arthur (~/2brain, Obsidian-compatible, partagée par tous ses agents).
   À utiliser au démarrage de session, et dès qu'il parle de sa mémoire, de ce qu'on a fait,
-  de ses projets, d'un projet nommé (Eduvia, NS. CAPITAL, 2fleet, dotfiles…), d'une décision,
-  d'une leçon, d'une note ou d'un rapport à garder.
+  de quelqu'un (Stani, Yanis, un client, sa famille…), de lui, d'un projet nommé (Eduvia, NS. CAPITAL,
+  2fleet, dotfiles…), d'une décision, d'une anecdote, d'une note ou d'un rapport à garder.
 ---
 
 # 2brain
@@ -13,23 +13,25 @@ Le contrat qui fait foi est **`~/2brain/START.md`**. Cette skill n'ajoute que de
 
 ## Lire
 1. `~/2brain/START.md`, puis `profile/arthur.md` + `profile/preferences.md`, puis `index.md`.
-2. Projet actif : `projects/<slug>.md`. Le slug : `python3 ~/2brain/_meta/scripts/project.py` (dépôt git puis dossier courant, d'après `remote:` / `cwd:` des hubs) ou un alias (`rg -il '<alias>' ~/2brain/index.md`). Les leçons du projet sont dans le bloc « Réseau (auto) » du hub.
-3. Chercher (RAG local `qmd` d'abord, puis `rg`) :
+2. Projet actif : `projects/<slug>.md`. Le slug : `python3 ~/2brain/_meta/scripts/project.py` (dépôt git puis dossier courant, d'après `remote:` / `cwd:` des hubs) ou un alias (`rg -il '<alias>' ~/2brain/index.md`). Lire « Où on en est » d'abord.
+3. **Une personne, un projet, une chose** : `python3 ~/2brain/_meta/scripts/brain.py show <nom> [mots]` affiche la fiche et les sessions, dailies et réunions qui en parlent (prénom, alias ou faute de frappe). `brain.py people` liste les gens.
+4. Chercher (RAG local `qmd` d'abord, puis `rg`) :
    - **MCP `qmd`** (actif dans OMP tous profils et Antigravity) : outils `query` (sous-requêtes `lex` / `vec` / `hyde`, `collections`, `filter` sur le frontmatter), `get` (supporte `:from:count`), `multi_get`, `status`, `metadata`.
    - **CLI `qmd`** :
-     - `qmd search "<mots>" -c lessons` (BM25 instantané) / `-c decisions` / `-c notes` / `-c sessions` ;
+     - `qmd search "<mots>" -c entities` (BM25 instantané) / `-c decisions` / `-c notes` / `-c sessions` ;
      - `qmd vsearch "<question>"` (sémantique local par vecteurs) ;
      - `qmd query "<question>"` (hybride BM25 + vecteurs + reranker local) ;
      - `qmd get "qmd://<collection>/<chemin>"` pour lire la fiche complète.
-   - Collections disponibles : `lessons`, `decisions`, `notes`, `entities`, `projects`, `maps`, `journal`, `sessions`, `sources`, plus `drive-arthur`, `drive-pro`, `drive-divers` (cache texte du Drive Seafile sur `2serv-1`, **hors `secrets/`**).
+   - Collections disponibles : `decisions`, `notes`, `entities`, `projects`, `maps`, `journal`, `sessions`, `sources`, plus `drive-arthur`, `drive-pro`, `drive-divers` (cache texte du Drive Seafile sur `2serv-1`, **hors `secrets/`**).
    - Fallback exact : `rg -n '<mot>' ~/2brain --glob '!raw/**'`, `rg -l '\[\[<slug>\]\]' ~/2brain`.
 
 ## Écrire (règles : START §2)
 - **Épisode de fin de session**, un nouveau fichier jamais modifié ensuite :
-  `python3 ~/2brain/_meta/scripts/session.py new --agent <agent> [--title "…"]` crée le fichier depuis le gabarit et affiche son chemin ; le compléter (une leçon qui a servi se cite dans `## Leçons appliquées`).
+  `python3 ~/2brain/_meta/scripts/session.py new --agent <agent> [--title "…"]` crée le fichier depuis le gabarit et affiche son chemin ; le compléter (« Arthur et les gens » : ce qu'il a dit de lui ou des autres, avec ses mots).
 - **Décision** : `decisions/YYYY-MM-DD-<slug>.md` (gabarit `decision`), à lier depuis le hub du projet.
 - **Fait durable** : une ligne `- YYYY-MM-DD — …` sous `## Observations` de l'entité ou du hub, et mise à jour de `updated:`.
-- **Leçon** : consigner le piège dans « Appris / pièges » de la session (le rêve l'intègre en `lessons/` ; une leçon globale passe 7 jours en quarantaine) — ou écrire directement dans `lessons/` si Arthur l'énonce explicitement. Avant une action risquée : `rg -l '^status: active' ~/2brain/lessons | xargs rg -il '<mot>'` (`qmd` n'est rafraîchi que sur 2serv-1 et renvoie aussi les leçons retirées).
+- **Quelqu'un ou Arthur lui-même** : tout de suite, `brain.py add <nom|arthur> histoire|moment|savoir|fait "<texte>"` ; une anecdote garde ses détails. Nouvelle personne : `brain.py new "<Prénom Nom>" "<qui c'est, lien avec Arthur>" --alias <pseudo>`.
+- **Piège** propre à son installation et impossible à deviner : `brain.py add <chose> repere "…"`. `lessons/` est fermé.
 - **Nouveau dépôt ou dossier d'un projet** : l'ajouter au `cwd:` (globs) ou au `remote:` du hub.
 - **Nouvelle note** : copier le gabarit `_meta/templates/<type>.md`, slug ASCII unique, lier la première mention de chaque entité `[[slug]]`.
 - **Interdits** :
