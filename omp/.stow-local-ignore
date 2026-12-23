@@ -1,0 +1,9 @@
+# Stow's default ignore list (a local file replaces it)
+\.git
+\.gitignore
+.+~
+\#.*\#
+^/README.*
+# Machine-local, never stowed: models.yml in the default agent dir and in every
+# profile (eduvia-ai / remote-eduvia write API keys into it).
+models\.yml

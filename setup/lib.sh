@@ -17,10 +17,10 @@ df_platform() {
 
 df_packages() {   # stow packages for the current platform, in stow order
   case "$(df_platform)" in
-    macos)  echo "zsh tmux ghostty zed git karabiner claude antigravity nvim bin herdr ssh" ;;
-    arch)   echo "zsh tmux ghostty kitty zed git claude antigravity hypr nvim bin herdr ssh omarchy" ;;
+    macos)  echo "zsh tmux ghostty zed git karabiner claude omp antigravity nvim bin cli herdr ssh" ;;
+    arch)   echo "zsh tmux ghostty kitty zed git claude omp antigravity hypr nvim bin cli herdr ssh omarchy" ;;
     # Headless server subset — GUI packages (ghostty, kitty, zed, hypr, keyd, karabiner) are intentionally excluded.
-    debian) echo "zsh tmux git claude antigravity nvim bin herdr ssh" ;;
+    debian) echo "zsh tmux git claude omp antigravity nvim bin cli herdr ssh" ;;
     *) return 1 ;;
   esac
 }
@@ -64,8 +64,13 @@ df_stow() {   # idempotent restow of every package; pass -v for verbose stow
   [ "${1:-}" = -v ] && verbose=(-v)
   # Real folders so stow links only individual files, keeping machine-local
   # state out of the repo: Codex runtime state (only AGENTS.md is linked),
-  # herdr-app mods/layouts, .gemini/config.
+  # herdr-app mods/layouts, .gemini/config, OMP's agent dirs (sessions, dbs, models.yml).
   mkdir -p "$HOME/.codex" "$HOME/.config/herdr-app/mods" "$HOME/.config/herdr-app/layouts" "$HOME/.gemini/config"
+  mkdir -p "$HOME/.omp/agent"
+  local d
+  for d in "$DOTFILES_DIR"/omp/.omp/profiles/*/agent; do
+    [ -d "$d" ] && mkdir -p "$HOME/.omp/profiles/$(basename "$(dirname "$d")")/agent"
+  done
   mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
   for pkg in $(df_packages); do
     df_info "$pkg"
@@ -75,18 +80,11 @@ df_stow() {   # idempotent restow of every package; pass -v for verbose stow
 
 # ── Agent links (non-stow) ─────────────────────────────────────────────
 # Skills travel via git (stow → ~/.claude/skills), exposed to OMP's native
-# provider through ~/.omp/agent/skills. OMP shares Codex's AGENTS.md.
-# ~/.omp/agent/models.yml is machine-local: never touched here.
+# provider through ~/.omp/agent/skills. AGENTS.md and config.yml come from the
+# `omp` package; models.yml (default agent dir and every profile) is machine-local.
 df_link_agents() {
-  _df_dir
-  local agents="$HOME/.omp/agent/AGENTS.md" src="$DOTFILES_DIR/claude/.codex/AGENTS.md"
   mkdir -p "$HOME/.omp/agent"
   ln -sfn "$HOME/.claude/skills" "$HOME/.omp/agent/skills"
-  if [ -L "$agents" ] || [ ! -e "$agents" ]; then
-    ln -sfn "$src" "$agents"
-  else
-    df_warn "~/.omp/agent/AGENTS.md is a real file; merge it into $src, then: ln -sfn '$src' ~/.omp/agent/AGENTS.md"
-  fi
 }
 
 # ── Seafile drive (secrets lib only; content on demand) ────────────────

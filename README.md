@@ -14,6 +14,7 @@ Personal dotfiles managed with [GNU Stow](https://www.gnu.org/software/stow/).
 | `git` | Git config + global ignore | all |
 | `herdr` | herdr (TUI) config + herdr-app keys & settings. Les mods herdr-app d'Eduvia (`eduvia-servers`, …) vivent dans le repo eduvia : `tools/herdr/install.sh`. | all |
 | `claude` | Global `CLAUDE.md` + Codex/OMP/Antigravity `AGENTS.md` + skills (`seafile`, `dolibarr`, `vikunja`, `2brain`, …) + local MCP servers | all |
+| `omp` | OMP settings: `~/.omp/agent/config.yml` (+ `AGENTS.md` link); a profile's settings go in `omp/.omp/profiles/<name>/agent/`. **Never `models.yml`** (ignored by git and stow) | all |
 | `antigravity` | `~/.gemini/config` links to the shared `AGENTS.md` and skills | all |
 | `nvim` | LazyVim tuned for Eduvia (see `nvim/README.md`) | all |
 | `bin` | Personal scripts in `~/.local/bin`, incl. the `dotfiles` CLI | all |
@@ -25,10 +26,10 @@ Personal dotfiles managed with [GNU Stow](https://www.gnu.org/software/stow/).
 
 The per-platform list lives in `df_packages` (`setup/lib.sh`).
 
-**Not in this repo, on purpose:** OMP's `~/.omp/agent/models.yml` and `config.yml` are
-machine-local (`eduvia-ai` writes an API key into `models.yml`). Setup only links
-`~/.omp/agent/AGENTS.md` and `~/.omp/agent/skills`. Codex keeps its state in a real
-`~/.codex`; only `AGENTS.md` is linked there.
+**Not in this repo, on purpose:** OMP's `models.yml`, in the default agent dir and in
+every profile: `eduvia-ai` (and remote-eduvia) write API keys into it. `mcp.json` too
+(`mcp-agents` regenerates it with headers resolved from `~/.secrets`). Codex keeps its
+state in a real `~/.codex`; only `AGENTS.md` is linked there.
 
 ## New machine setup
 

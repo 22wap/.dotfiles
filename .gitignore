@@ -40,6 +40,10 @@ bin/.local/bin/ttx
 bin/.local/bin/pyftsubset
 bin/.local/bin/pyftmerge
 
+# OMP: models.yml stays machine-local everywhere (eduvia-ai / remote-eduvia write API keys
+# into it); also ignored by stow (omp/.stow-local-ignore).
+omp/**/models.yml
+
 # Codex runtime state lives in a real ~/.codex (setup creates it before stowing, so
 # only AGENTS.md is linked). Guard in case ~/.codex ever gets folded into the repo again.
 claude/.codex/*

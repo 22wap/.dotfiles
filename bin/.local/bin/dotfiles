@@ -114,8 +114,12 @@ check_agents() {
     fail "~/.codex is a link into the repo: Codex writes its state into ~/.dotfiles"
     hint "rm ~/.codex && mkdir ~/.codex && mv ~/.dotfiles/claude/.codex/* ~/.codex/ (keep AGENTS.md), then dotfiles sync"
   fi
+  if [ -L "$HOME/.omp" ] || [ -L "$HOME/.omp/agent" ]; then
+    fail "~/.omp is folded into the repo: OMP writes sessions and dbs into ~/.dotfiles"
+    hint "unstow omp, move the state back to a real ~/.omp/agent, then: dotfiles sync"
+  fi
   if [ -L "$HOME/.omp/agent/models.yml" ]; then
-    warn "~/.omp/agent/models.yml is a link; it is machine-local now (holds eduvia-ai keys)"
+    warn "~/.omp/agent/models.yml is a link; it must stay machine-local (holds eduvia-ai keys)"
   fi
   for l in "$HOME/.secrets" "$HOME/2brain"; do
     if [ -d "$l" ]; then ok "${l/#$HOME/~}"; else warn "${l/#$HOME/~} missing (Seafile not bootstrapped: see README)"; fi
@@ -141,11 +145,13 @@ check_repo() {
 
 check_tools() {
   section "Tools"
-  local t missing=()
-  for t in zsh git stow eza bat fzf zoxide mise direnv rg fd nvim jq gh; do
+  local t missing=() tools=(zsh git stow eza bat fzf zoxide mise direnv rg fd nvim jq delta tldr)
+  # Desktops also get gh, atuin and yazi (setup/debian.sh installs a headless subset).
+  [ "$(df_platform)" = debian ] || tools+=(gh atuin yazi)
+  for t in "${tools[@]}"; do
     command -v "$t" >/dev/null 2>&1 || missing+=("$t")
   done
-  if [ "${#missing[@]}" -eq 0 ]; then ok "zsh git stow eza bat fzf zoxide mise direnv rg fd nvim jq gh"
+  if [ "${#missing[@]}" -eq 0 ]; then ok "${tools[*]}"
   else warn "missing: ${missing[*]}"; hint "re-run ./setup.sh or install them"; fi
   [ -d "$HOME/.oh-my-zsh" ] && ok "oh-my-zsh" || fail "oh-my-zsh missing — ./setup.sh"
   case "$(df_platform)" in

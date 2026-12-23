@@ -1,0 +1,39 @@
+setupVersion: 3
+modelRoles:
+  default: anthropic/claude-opus-5-5:medium
+  escalate: anthropic/claude-opus-5-5:high
+  smol: anthropic/claude-haiku-5-5:low
+advisor:
+  enabled: false
+composer:
+  shape: box
+  predictions: false
+  tokenRate: true
+update:
+  auto: true
+dev:
+  autoqaConsent: denied
+recap:
+  enabled: false
+compaction:
+  idleEnabled: false
+statusLine:
+  contextLine: embedded
+  preset: custom
+  leftSegments:
+    - vim
+    - model
+    - mode
+    - path
+    - git
+    - pr
+    - subagents
+  rightSegments:
+    - session_name
+    - token_rate
+    - time_spent
+    - cache_hit
+    - context_pct
+    - cost
+    - usage
+  separator: pipe
