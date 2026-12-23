@@ -66,7 +66,7 @@ df_stow() {   # idempotent restow of every package; pass -v for verbose stow
   # state out of the repo: Codex runtime state (only AGENTS.md is linked),
   # herdr-app mods/layouts, .gemini/config, OMP's agent dirs (sessions, dbs, models.yml).
   mkdir -p "$HOME/.codex" "$HOME/.config/herdr-app/mods" "$HOME/.config/herdr-app/layouts" "$HOME/.gemini/config"
-  mkdir -p "$HOME/.omp/agent" "$HOME/.local/bin" "$HOME/.claude" "$HOME/.config"
+  mkdir -p "$HOME/.omp/agent" "$HOME/.local/bin" "$HOME/.claude/skills" "$HOME/.config/herdr"
   local d
   for d in "$DOTFILES_DIR"/omp/.omp/profiles/*/agent; do
     [ -d "$d" ] && mkdir -p "$HOME/.omp/profiles/$(basename "$(dirname "$d")")/agent"
@@ -83,8 +83,14 @@ df_stow() {   # idempotent restow of every package; pass -v for verbose stow
 # provider through ~/.omp/agent/skills. AGENTS.md and config.yml come from the
 # `omp` package; models.yml (default agent dir and every profile) is machine-local.
 df_link_agents() {
-  mkdir -p "$HOME/.omp/agent"
-  ln -sfn "$HOME/.claude/skills" "$HOME/.omp/agent/skills"
+  local s="$HOME/.omp/agent/skills"
+  mkdir -p "$HOME/.omp/agent" "$HOME/.claude/skills"
+  # Older setups left a real dir here (e.g. only the gdp link): merge it into ~/.claude/skills.
+  if [ -d "$s" ] && [ ! -L "$s" ]; then
+    find "$s" -mindepth 1 -maxdepth 1 -exec mv -n {} "$HOME/.claude/skills/" \;
+    rmdir "$s" 2>/dev/null || { df_warn "~/.omp/agent/skills still holds files that clash with ~/.claude/skills"; return 0; }
+  fi
+  ln -sfn "$HOME/.claude/skills" "$s"
 }
 
 # ── Seafile drive (secrets lib only; content on demand) ────────────────

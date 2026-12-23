@@ -112,7 +112,7 @@ check_agents() {
     else fail "${l/#$HOME/~} missing — dotfiles sync"; fi
   done
   # Folded dirs: a link into the repo means tools write their state into ~/.dotfiles.
-  for l in .local/bin .claude .codex .omp .omp/agent .config; do
+  for l in .local/bin .claude .claude/skills .codex .omp .omp/agent .config .config/herdr; do
     if [ -L "$HOME/$l" ]; then
       fail "~/$l is a link into the repo: tools write their state into ~/.dotfiles"
       hint "rm ~/$l && mkdir ~/$l, move the untracked files from the repo into it, then: dotfiles sync"
