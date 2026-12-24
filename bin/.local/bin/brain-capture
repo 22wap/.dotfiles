@@ -1,0 +1,34 @@
+#!/bin/bash
+# Quick capture (SUPER+N): one line, typed or dictated, saved to ~/2brain/inbox.
+# The nightly dream files it where it belongs.
+#   brain-capture [text]   asks for the text when there is none
+set -euo pipefail
+
+inbox=~/2brain/inbox
+text="$*"
+[[ -n $text ]] || text=$(omarchy-menu-input "Capture" --width 700) || exit 0
+[[ $text =~ [^[:space:]] ]] || exit 0
+
+if [[ ! -d $inbox ]]; then
+  omarchy-notification-send -u critical "Capture perdue : $inbox introuvable" "$text"
+  exit 1
+fi
+
+slug=$(iconv -f UTF-8 -t ASCII//TRANSLIT <<<"$text" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-40 | sed 's/-*$//')
+slug=${slug:-capture}
+file=$inbox/$(date +%F-%H%M)-$slug.md
+[[ ! -e $file ]] || file=$inbox/$(date +%F-%H%M)-$slug-$(date +%S%N).md
+
+cat >"$file" <<EOF
+---
+type: note
+description: $(jq -Rs 'rtrimstr("\n")' <<<"$text")
+created: $(date +%F)
+updated: $(date +%F)
+status: draft
+tags: [a-trier]
+---
+$text
+EOF
+
+omarchy-notification-send "Noté" "$text"

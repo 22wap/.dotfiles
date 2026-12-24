@@ -16,12 +16,26 @@ o.bind("SUPER + RETURN", "Terminal", "ghostty")
 o.bind("SUPER + B", "Chrome (Towap)", { launch = "google-chrome-stable --profile-directory='Profile 1'" })
 o.bind("SUPER + ALT + B", "Chrome (Arthur)", { launch = "google-chrome-stable --profile-directory=Default" })
 
--- macOS-style Cmd + Q to close the active window (Omarchy keeps SUPER + W too).
-o.bind("SUPER + Q", "Close window", hl.dsp.window.close())
+-- Step lives in the Towap profile. Its own window, focused when already open.
+o.bind("SUPER + D", "Step", {
+  launch = "google-chrome-stable --profile-directory='Profile 1' --app=https://planner.eduvia.dev",
+  focus = "chrome-planner.eduvia.dev__",
+})
+o.bind("SUPER + R", "Herdr app", { launch = "herdr-app", focus = "^herdr-app$" })
+o.bind("SUPER + N", "Quick capture", "brain-capture")
+o.bind("SUPER + ALT + Q", "Read QR code", "omarchy-capture-qr")
+o.bind("SUPER + ALT + N", "Toggle nightlight", "omarchy-toggle-nightlight")
 
--- Activity monitor (btop) on SUPER + SHIFT + T
--- (Omarchy's own Activity binding is SUPER + CTRL + T).
-o.bind("SUPER + SHIFT + T", "Activity", { tui = "btop" })
+-- Vim-style windows: SUPER + HJKL moves the focus, SUPER + SHIFT + HJKL moves the
+-- window. Both carry on to the next monitor at the edge of the screen.
+for key, direction in pairs({ H = "left", J = "down", K = "up", L = "right" }) do
+  o.rebind("SUPER + " .. key, "Focus " .. direction, hl.dsp.focus({ direction = direction:sub(1, 1) }))
+  o.bind("SUPER + SHIFT + " .. key, "Move window " .. direction, hl.dsp.window.move({ direction = direction:sub(1, 1) }))
+end
+-- What Omarchy has on SUPER + J, K and L.
+o.bind("SUPER + SHIFT + CTRL + J", "Toggle window split", hl.dsp.layout("togglesplit"))
+o.bind("SUPER + SHIFT + CTRL + K", "Keybindings", { menu = "learn.keybindings" })
+o.bind("SUPER + SHIFT + CTRL + L", "Cycle workspace layout", "omarchy-hyprland-workspace-layout-toggle")
 
 -- Use Typora on SUPER + SHIFT + W (overrides Omarchy's default Omawrite).
 hl.unbind("SUPER + SHIFT + W")
