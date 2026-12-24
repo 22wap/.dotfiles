@@ -13,8 +13,8 @@ o.bind("SUPER + RETURN", "Terminal", "ghostty")
 
 -- Chrome in a given profile. --profile-directory takes the folder name under
 -- ~/.config/google-chrome (see chrome://version), not the display name.
-o.bind("SUPER + B", "Chrome (Arthur)", { launch = "google-chrome-stable --profile-directory=Default" })
-o.bind("SUPER + ALT + B", "Chrome (Towap)", { launch = "google-chrome-stable --profile-directory='Profile 1'" })
+o.bind("SUPER + B", "Chrome (Towap)", { launch = "google-chrome-stable --profile-directory='Profile 1'" })
+o.bind("SUPER + ALT + B", "Chrome (Arthur)", { launch = "google-chrome-stable --profile-directory=Default" })
 
 -- macOS-style Cmd + Q to close the active window (Omarchy keeps SUPER + W too).
 o.bind("SUPER + Q", "Close window", hl.dsp.window.close())
