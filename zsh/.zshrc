@@ -34,6 +34,9 @@ source $HOME/.zshconfig
 source $HOME/.zshtheme
 source $HOME/.zshaliases
 source $HOME/.zshapps
+# ~/.local/bin wins over the tool dirs .zshapps prepends (bun, mise, rbenv): standalone
+# binaries there (omp, herdr, uv…) must shadow stale copies in ~/.bun/bin and friends.
+path=($HOME/.local/bin $path)
 
 # Machine-local overrides (not versioned), e.g. remote-eduvia containers: env owned by the platform
 [[ -r ~/.zshrc.local ]] && source ~/.zshrc.local
