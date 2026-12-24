@@ -20,7 +20,7 @@ Personal dotfiles managed with [GNU Stow](https://www.gnu.org/software/stow/).
 | `bin` | Personal scripts in `~/.local/bin`, incl. the `dotfiles` CLI | all |
 | `ssh` | `~/.ssh/config` (servers, GitHub over 443, remote-eduvia include) | all |
 | `karabiner` | Karabiner-Elements key remappings | macOS |
-| `hypr` | Hyprland personal configs — Lua overrides (bindings, input, look'n'feel, monitors) + `hyprsunset.conf` | Arch (Omarchy) |
+| `hypr` | Hyprland personal configs — Lua overrides (bindings, input, look'n'feel, monitors, workspaces shared by all monitors) + `hyprsunset.conf`. Keybinding usage is counted locally: `hypr-keys`, `hypr-keys --unused` | Arch (Omarchy) |
 | `omarchy` | Omarchy branding (screensaver) | Arch (Omarchy) |
 | `keyd` | System-wide key remapping (Alt+HJKL → arrows). Not stowed — `setup/arch.sh` deploys `keyd/default.conf` to `/etc/keyd/` and enables the daemon. | Arch |
 

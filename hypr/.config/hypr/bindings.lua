@@ -32,8 +32,22 @@ o.bind("SUPER + SHIFT + W", "Typora", { launch = "typora --enable-wayland-ime" }
 hl.unbind("SUPER + SHIFT + S")
 o.bind("SUPER + SHIFT + S", "Screenshot", "omarchy-capture-screenshot region copy")
 
--- Floating scratchpad terminal (quake-style toggle) on SUPER + Z.
-o.bind("SUPER + Z", "Floating terminal", "/home/arthur/.local/bin/floatterm-toggle")
+-- Workspaces are shared by all monitors (shared-workspaces.lua), so go through
+-- them all rather than only the focused monitor's (Omarchy default: m+1, m-1).
+o.rebind("SUPER + TAB", "Next workspace", hl.dsp.focus({ workspace = "e+1" }))
+o.rebind("SUPER + SHIFT + TAB", "Previous workspace", hl.dsp.focus({ workspace = "e-1" }))
+o.rebind("SUPER + CTRL + TAB", "Former workspace", hl.dsp.focus({ workspace = "previous" }))
+o.rebind("SUPER + mouse_down", "Scroll active workspace forward", hl.dsp.focus({ workspace = "e+1" }))
+o.rebind("SUPER + mouse_up", "Scroll active workspace backward", hl.dsp.focus({ workspace = "e-1" }))
+
+-- Floating scratchpad terminal (quake-style toggle) on SUPER + Z. Its workspace
+-- goes away with its last window, so opening it again starts a new terminal.
+o.bind("SUPER + Z", "Floating terminal", hl.dsp.workspace.toggle_special("floatterm"))
+hl.on("workspace.created", function(workspace)
+  if workspace and workspace.name == "special:floatterm" and workspace.is_empty then
+    hl.exec_cmd(o.launch("ghostty --class=org.omarchy.floatterm"))
+  end
+end)
 o.window("org\\.omarchy\\.floatterm", { float = true })
 o.window("org\\.omarchy\\.floatterm", { workspace = "special:floatterm" })
 o.window("org\\.omarchy\\.floatterm", { size = { "(monitor_w*0.6)", "(monitor_h*0.6)" } })

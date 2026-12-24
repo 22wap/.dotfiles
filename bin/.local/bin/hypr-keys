@@ -1,0 +1,51 @@
+#!/bin/bash
+# How often each Hyprland keybinding is used, recorded by ~/.config/hypr/key-usage.lua.
+#   hypr-keys [days]           most used first (default: since the beginning)
+#   hypr-keys --unused [days]  keybindings never used
+set -euo pipefail
+
+dir="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-keys"
+
+unused=0
+if [[ ${1:-} == --unused ]]; then
+  unused=1
+  shift
+fi
+days=${1:-0}
+if [[ ! $days =~ ^[0-9]+$ ]]; then
+  sed -n '2,4s/^# \{0,1\}//p' "$0" >&2
+  exit 2
+fi
+if [[ ! -f $dir/binds.tsv ]]; then
+  echo "hypr-keys: nothing recorded yet in $dir" >&2
+  exit 1
+fi
+
+since=0
+((days == 0)) || since=$(($(date +%s) - days * 86400))
+touch "$dir/usage.tsv"
+
+awk -F'\t' -v since="$since" -v unused="$unused" '
+  # code:10 to code:19 are the number row, 1 to 0.
+  function name(keys, code) {
+    if (match(keys, /code:1[0-9]$/)) {
+      code = substr(keys, RSTART + 5) - 9
+      keys = substr(keys, 1, RSTART - 1) (code == 10 ? 0 : code)
+    }
+    return keys
+  }
+  FILENAME == ARGV[1] { bound[$1 "\t" $2] = 1; next }
+  $1 >= since { count[$2 "\t" $3]++; total++; if (!first || $1 < first) first = $1 }
+  END {
+    sorted = unused ? "sort" : "sort -t\"\t\" -k1,1nr -k2"
+    if (unused) {
+      for (key in bound) if (!(key in count)) { split(key, f, "\t"); printf "%-34s %s\n", name(f[1]), f[2] | sorted }
+    } else {
+      for (key in count) { split(key, f, "\t"); printf "%6d\t%5.1f%%  %-34s %s\n", count[key], 100 * count[key] / total, name(f[1]), f[2] | sorted }
+      close(sorted)
+      for (key in bound) { all++; if (!(key in count)) never++ }
+      if (total) printf "\n%d uses since %s. ", total, strftime("%Y-%m-%d", first)
+      printf "%d of %d keybindings never used (hypr-keys --unused).\n", never, all
+    }
+  }
+' "$dir/binds.tsv" "$dir/usage.tsv"
