@@ -22,7 +22,7 @@ platform_install() {
     df_step "Omarchy detected ($(omarchy version 2>/dev/null | head -1)) — installs via 'omarchy pkg'"
   fi
   local pacman_pkgs=(
-    stow zsh tmux git poppler zsh-syntax-highlighting zsh-autosuggestions eza bat fzf
+    stow zsh tmux git poppler ffmpeg zsh-syntax-highlighting zsh-autosuggestions eza bat fzf
     zoxide mise direnv ghostty kitty btop lazydocker keyd jq inotify-tools pipewire
     neovim ripgrep fd lazygit tea tree-sitter-cli atuin git-delta yazi tealdeer
   )
