@@ -3,13 +3,22 @@ name: doc
 description: >-
   Produire un document PDF propre et professionnel : note, spec, rapport, compte rendu, étude,
   récap pour un client ou la direction. À utiliser dès que l'utilisateur demande un PDF ou un
-  document à envoyer, imprimer ou présenter. Thème disponible : Eduvia. Pas pour les documents
+  document à envoyer, imprimer ou présenter. Thèmes : Eduvia, Qumul, Studio 4S, Arthur (perso). Pas pour les documents
   officiels générés par une application (factures, attestations), ni pour un simple message.
 ---
 
 # Doc
 
 Tu écris du Markdown, `render.ts` fait la mise en page. Le style vit dans le thème : jamais de HTML ni de CSS dans le document.
+
+| Thème | Pour |
+|---|---|
+| `eduvia` | Eduvia : produit, équipe, CFA |
+| `qumul` | Qumul : commerçants, villes, équipe |
+| `studio4s` | La société Studio 4S et ses projets sans marque propre |
+| `arthur` | Documents personnels d'Arthur |
+
+Le projet donne le thème. S'il n'en a pas (NS. CAPITAL, par exemple), prends `arthur` et dis-le.
 
 ## 1. Le fond d'abord
 
@@ -35,6 +44,7 @@ summary: |                   # page « En bref », en Markdown, avec son titre #
   ## En bref
   …
 cover: false                 # moins de 4 pages : en-tête simple, sans couverture ni sommaire
+toc: false                   # couverture sans sommaire, pour un document court
 numbered: false              # sections sans numéro
 ---
 ```
@@ -87,4 +97,10 @@ Le chemin du PDF, le nombre de pages, et ce que tu as décidé ou ajouté au-del
 
 ## Ajouter un thème
 
-Copie `themes/eduvia/` : `theme.yml` (nom, polices, graphiques), `theme.css` (couleurs et tailles), `diagram.d2`, `logo.svg`, `fonts/`. La mise en page reste dans `base.css`.
+Copie le thème le plus proche dans `themes/` et reprends la charte de la marque, sans rien inventer :
+
+- `theme.yml` : nom, polices (dans `fonts/`), couleurs des graphiques, une seule vive.
+- `theme.css` : couleurs, taille du logo, place du motif de couverture.
+- `logo.svg`, `mark.svg` (grand motif pâle de la couverture), `diagram.d2`.
+
+La mise en page reste dans `base.css`. Vérifie une couverture, un tableau, un graphique et un schéma.

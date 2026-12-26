@@ -1,0 +1,11 @@
+name: Studio 4S
+fonts:
+  - { family: Inter, weight: 400, file: inter-400.woff2 }
+  - { family: Inter, weight: 500, file: inter-500.woff2 }
+  - { family: Inter, weight: 600, file: inter-600.woff2 }
+  - { family: Space Grotesk, weight: 600, file: space-grotesk-600.woff2 }
+  - { family: JetBrains Mono, weight: 400, file: jetbrains-mono-400.woff2 }
+# D2 mesure les textes avec ces polices (TTF obligatoire)
+diagram: { regular: inter-400.ttf, bold: inter-600.ttf }
+# Couleurs des séries : noir et gris, la marque n'a pas de couleur
+chart: ["#050505", "#8a8a8e", "#c9c9cd", "#e4e4e7", "#55555a"]

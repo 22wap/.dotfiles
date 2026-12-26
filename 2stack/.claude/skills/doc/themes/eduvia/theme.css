@@ -1,22 +1,10 @@
 /* Valeurs d'edUI : frontend/assets/styles/tokens.css */
 :root {
-  --sans: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", monospace;
-  --size: 10pt; --size-table: 9pt; --size-code: 8.2pt; --radius: 8px;
+  --sans: "Inter", system-ui, sans-serif; --radius: 8px; --logo: 19mm;
   --ink: #1f2937; --ink-2: #4b5563; --ink-3: #6b7280; --line: #e5e7eb; --line-strong: #d1d5db; --fill: #f5f6f7;
   --primary: #f76570; --primary-soft: rgb(247 101 112 / .1); --primary-text: #a14249;
   --success: #22a354; --success-soft: rgb(34 197 94 / .12); --success-text: #116e33;
   --warning: #d98207; --warning-soft: rgb(245 158 11 / .1); --warning-text: #8a5309;
   --danger-soft: rgb(220 38 38 / .1); --danger-text: #b01c1c; --info-soft: rgb(59 130 246 / .12); --info-text: #1d4ed8;
 }
-h1 { font-size: 34pt; line-height: 1.08; letter-spacing: -.035em; }
-h2 { font-size: 18pt; line-height: 1.2; letter-spacing: -.022em; }
-h3 { font-size: 11.5pt; line-height: 1.35; letter-spacing: -.008em; }
-.lead { font-size: 13pt; line-height: 1.55; color: var(--ink-2); margin-top: 7mm; max-width: 135mm; }
-.logo svg { display: block; width: 19mm; height: auto; }
-.has-cover .cover__main { margin-top: auto; margin-bottom: 26mm; max-width: 158mm; }
-.cover__type { font-size: 11pt; font-weight: 500; color: var(--primary-text); margin-bottom: 5mm; }
-.has-cover .facts { border-top: .5pt solid var(--line-strong); padding-top: 6mm; }
-.is-note h1 { font-size: 24pt; } .is-note .lead { font-size: 11pt; margin-top: 4mm; } .is-note .cover__type { margin-bottom: 2.5mm; font-size: 9.5pt; } .is-note .logo svg { width: 14mm; }
-.summary { font-size: 11.5pt; line-height: 1.6; } .summary h2 { font-size: 18pt; }
-.has-cover .cover__mark { display: block; position: absolute; right: -34mm; top: -22mm; width: 150mm; } .cover__mark svg { display: block; width: 100%; height: auto; } .cover__mark svg * { fill: var(--fill) !important; }
-.has-cover .cover > *:not(.cover__mark) { position: relative; }
+.cover__mark { right: -34mm; top: -22mm; width: 150mm; } .cover__mark svg * { fill: var(--fill) !important; }

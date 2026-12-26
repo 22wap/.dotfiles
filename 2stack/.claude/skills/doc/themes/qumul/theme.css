@@ -1,0 +1,11 @@
+/* Valeurs de la charte Qumul : BRANDING.md et app/globals.css */
+:root {
+  --sans: "Inter", system-ui, sans-serif; --display: "Plus Jakarta Sans", system-ui, sans-serif; --display-weight: 700; --radius: 10px; --logo: 37mm;
+  --ink: #111111; --ink-2: #4a4845; --ink-3: #6b6b6b; --line: #e8e6e1; --line-strong: #d6d3cc; --fill: #faf8f4;
+  --primary: #e4402b; --primary-soft: rgb(228 64 43 / .09); --primary-text: #b52f1e;
+  --success: #15803d; --success-soft: rgb(21 128 61 / .1); --success-text: #14602f;
+  --warning: #b45309; --warning-soft: rgb(245 158 11 / .11); --warning-text: #8a430a;
+  --danger-soft: rgb(220 38 38 / .09); --danger-text: #b01c1c; --info-soft: rgb(35 64 160 / .09); --info-text: #2340a0;
+}
+.cover__mark { right: -46mm; top: -30mm; width: 178mm; }
+h1, h2, h3, .stats dd { word-spacing: .07em; }

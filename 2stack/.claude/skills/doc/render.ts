@@ -30,6 +30,7 @@ if (!front) throw new Error("En-tête YAML manquant (title, theme…)");
 const meta = Bun.YAML.parse(front[1]) as Record<string, any>;
 if (!meta.title) throw new Error("`title` manquant dans l'en-tête");
 
+const fontsDir = join(import.meta.dir, "fonts");
 const themeDir = join(import.meta.dir, "themes", meta.theme ?? "eduvia");
 if (!existsSync(themeDir)) throw new Error(`Thème inconnu : ${meta.theme}`);
 const theme = Bun.YAML.parse(readFileSync(join(themeDir, "theme.yml"), "utf8")) as Record<string, any>;
@@ -54,10 +55,12 @@ function diagram(code: string): string {
   const file = join(work, `${Bun.hash(code)}`);
   writeFileSync(`${file}.d2`, `${readFileSync(join(themeDir, "diagram.d2"), "utf8")}\n${code}`);
   const run = Bun.spawnSync(["mise", "x", "d2@0.12.0", "--", "d2", "--pad", "4", "--no-xml-tag",
-    "--font-regular", join(themeDir, "fonts", theme.diagram.regular), "--font-bold", join(themeDir, "fonts", theme.diagram.bold), `${file}.d2`, `${file}.svg`]);
+    "--font-regular", join(fontsDir, theme.diagram.regular), "--font-bold", join(fontsDir, theme.diagram.bold), `${file}.d2`, `${file}.svg`]);
   if (run.exitCode !== 0) throw new Error(`D2 : ${run.stderr.toString()}`);
   // La police du thème remplace celle que D2 embarque.
-  return readFileSync(`${file}.svg`, "utf8").replace(/@font-face\s*\{[^}]*\}/g, "");
+  // Largeur fixée pour que le texte ne dépasse jamais celui du document ; au-delà de la page, il rétrécit.
+  return readFileSync(`${file}.svg`, "utf8").replace(/@font-face\s*\{[^}]*\}/g, "")
+    .replace(/<svg ([^>]*viewBox="0 0 (\d+) )/, (_, start, w) => `<svg width="${Math.round(Number(w) * 0.82)}" ${start}`);
 }
 
 // Dessiné dans Chrome : lui seul mesure les textes avec les polices du thème.
@@ -105,7 +108,7 @@ html = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (_, title) => {
   const id = `s${++n}`;
   const num = meta.numbered === false ? "" : `<span class="num">${n}</span>`;
   toc.push({ id, n: num, title });
-  return `<h2 id="${id}">${num}${title}</h2>`;
+  return `<h2>${num}<span id="${id}">${title}</span></h2>`; // ancre sur le texte : elle reste sur sa vraie page
 });
 
 // Typographie française, hors balises et code : espaces insécables, apostrophes courbes
@@ -113,16 +116,18 @@ const french = (s: string) =>
   s.replace(/(<(?:pre|code|svg|style)[\s\S]*?<\/(?:pre|code|svg|style)>|<[^>]+>)|([^<]+)/g, (_, tag, txt) =>
     tag ?? txt.replace(/(?<=\p{L})(?:'|&#39;|&#x27;)(?=[\p{L}\d«])/gu, "’").replace(/ ([:;?!»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (?=\d{3}\b)/g, "$1\u202f"));
 
-const logo = readFileSync(join(themeDir, "logo.svg"), "utf8").replace(/<\?xml[^>]*>/, "");
+const svg = (file: string) => readFileSync(join(themeDir, file), "utf8").replace(/<\?xml[^>]*>/, "");
+const logo = svg("logo.svg");
+const mark = svg("mark.svg"); // grand motif en fond de couverture
 const facts = Object.entries(meta.facts ?? {}).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${inline(v)}</dd></div>`).join("");
-const head = `<div class="cover__mark" aria-hidden="true">${logo}</div><div class="logo">${logo}</div>
+const head = `<div class="cover__mark" aria-hidden="true">${mark}</div><div class="logo">${logo}</div>
   <div class="cover__main">${meta.type ? `<p class="cover__type">${esc(meta.type)}</p>` : ""}<h1>${inline(meta.title)}</h1>
   ${meta.lead ? `<p class="lead">${inline(meta.lead)}</p>` : ""}</div>${facts ? `<dl class="facts">${facts}</dl>` : ""}`;
 const page = (pages: Record<string, number>) => {
   const contents = meta.toc === false || meta.cover === false ? "" : `<nav class="toc"><h2>Sommaire</h2><ol>${toc
     .map((t) => `<li><a href="#${t.id}">${t.n}<span class="toc__title">${t.title}</span><span class="toc__page">${pages[t.id] ?? "0"}</span></a></li>`).join("")}</ol></nav>`;
   const summary = meta.summary ? `<section class="summary">${badges(Bun.markdown.html(meta.summary))}</section>` : "";
-  const font = (f: any) => `@font-face{font-family:"${f.family}";font-weight:${f.weight};src:url(${pathToFileURL(join(themeDir, "fonts", f.file))}) format("woff2")}`;
+  const font = (f: any) => `@font-face{font-family:"${f.family}";font-weight:${f.weight};src:url(${pathToFileURL(join(fontsDir, f.file))}) format("woff2")}`;
   const footer = `${theme.name} · ${meta.short ?? meta.title}`.replace(/["\\]/g, "");
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(meta.title)}</title><style>
 ${theme.fonts.map(font).join("\n")}
@@ -149,8 +154,21 @@ try {
     writeFileSync(file, page(pages));
     await tab.goto(pathToFileURL(file).href, { waitUntil: "load" });
     if (html.includes('class="plot"')) await tab.addScriptTag({ path: echartsJs });
-    await tab.evaluate(async (chartTheme) => {
+    await tab.evaluate(async (color) => {
       await Promise.all([...document.fonts].map((f) => f.load()));
+      const css = getComputedStyle(document.documentElement);
+      const v = (name: string) => css.getPropertyValue(`--${name}`).trim();
+      const label = { color: v("ink-2"), fontSize: 12 };
+      const chartTheme = {
+        color,
+        textStyle: { fontFamily: v("sans").split(",")[0].replace(/"/g, ""), ...label },
+        grid: { left: 0, right: 4, top: 34, bottom: 0, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
+        legend: { left: 0, top: 0, itemWidth: 10, itemHeight: 10, itemGap: 18, icon: "roundRect", textStyle: label },
+        categoryAxis: { axisLine: { lineStyle: { color: v("line-strong") } }, axisTick: { show: false }, axisLabel: label, splitLine: { show: false } },
+        valueAxis: { axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: v("ink-3"), fontSize: 11 }, splitLine: { lineStyle: { color: v("line") } } },
+        bar: { barMaxWidth: 26, itemStyle: { borderRadius: 3 } },
+        line: { showSymbol: false, lineStyle: { width: 2 }, smooth: false },
+      };
       for (const el of document.querySelectorAll<HTMLElement>(".plot"))
         (window as any).echarts.init(el, chartTheme, { renderer: "svg" }).setOption(JSON.parse(el.dataset.option!));
       // Première colonne courte : jamais coupée sur deux lignes.
