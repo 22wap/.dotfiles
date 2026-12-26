@@ -17,10 +17,10 @@ df_platform() {
 
 df_packages() {   # stow packages for the current platform, in stow order
   case "$(df_platform)" in
-    macos)  echo "zsh tmux ghostty zed git karabiner claude omp antigravity nvim bin cli herdr ssh" ;;
-    arch)   echo "zsh tmux ghostty kitty zed git claude omp antigravity hypr nvim bin cli herdr ssh omarchy" ;;
+    macos)  echo "zsh tmux ghostty zed git karabiner claude 2stack omp antigravity nvim bin cli herdr ssh" ;;
+    arch)   echo "zsh tmux ghostty kitty zed git claude 2stack omp antigravity hypr nvim bin cli herdr ssh omarchy" ;;
     # Headless server subset — GUI packages (ghostty, kitty, zed, hypr, keyd, karabiner) are intentionally excluded.
-    debian) echo "zsh tmux git claude omp antigravity nvim bin cli herdr ssh" ;;
+    debian) echo "zsh tmux git claude 2stack omp antigravity nvim bin cli herdr ssh" ;;
     *) return 1 ;;
   esac
 }

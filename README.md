@@ -14,6 +14,7 @@ Personal dotfiles managed with [GNU Stow](https://www.gnu.org/software/stow/).
 | `git` | Git config + global ignore | all |
 | `herdr` | herdr (TUI) config + herdr-app keys & settings. Les mods herdr-app d'Eduvia (`eduvia-servers`, …) vivent dans le repo eduvia : `tools/herdr/install.sh`. | all |
 | `claude` | Global `CLAUDE.md` + Codex/OMP/Antigravity `AGENTS.md` + skills (`seafile`, `dolibarr`, `vikunja`, `2brain`, …) + local MCP servers | all |
+| `2stack` | How I work with agents, on every project: skills `brief` (restate and frame a task before starting) and `bro` (say it again simply, after [pstack](https://github.com/cursor/plugins/tree/main/pstack), MIT) | all |
 | `omp` | OMP settings: `~/.omp/agent/config.yml` (+ `AGENTS.md` link); a profile's settings go in `omp/.omp/profiles/<name>/agent/`. **Never `models.yml`** (ignored by git and stow) | all |
 | `antigravity` | `~/.gemini/config` links to the shared `AGENTS.md` and skills | all |
 | `nvim` | LazyVim tuned for Eduvia (see `nvim/README.md`) | all |
