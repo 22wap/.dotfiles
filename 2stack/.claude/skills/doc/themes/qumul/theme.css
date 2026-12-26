@@ -9,3 +9,5 @@
 }
 .cover__mark { right: -46mm; top: -30mm; width: 178mm; }
 h1, h2, h3, .stats dd { word-spacing: .07em; }
+/* Sur fond noir, la vague garde ses couleurs, comme le logo en thème sombre. */
+.slide--partie .cover__mark { opacity: 1; } .slide--partie .trait * { stroke: #2a2927; } .slide--partie .vague { opacity: .9; }

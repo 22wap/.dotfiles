@@ -1,0 +1,46 @@
+/* Présentation : scène 16:9 fixe (1280×720), mise à l'échelle de l'écran. S'ajoute à base.css et au thème. */
+@page { size: 1280px 720px; margin: 0; @bottom-left { content: none } @bottom-right { content: none } }
+:root { --size: 17pt; --size-table: 14.5pt; --size-code: 13pt; }
+html, body { height: 100%; } body { background: var(--ink); overflow: hidden; line-height: 1.5; }
+.stage { position: fixed; left: 50%; top: 50%; width: 1280px; height: 720px; transform: translate(-50%, -50%) scale(var(--fit, 1)); overflow: hidden; }
+.slide { position: absolute; inset: 0; padding: 62px 76px 72px; display: flex; flex-direction: column; background: #fff; visibility: hidden; opacity: 0; overflow: hidden; }
+.slide.on { visibility: visible; opacity: 1; }
+.slide__foot { position: absolute; left: 76px; right: 76px; bottom: 26px; display: flex; justify-content: space-between; font-size: 10pt; color: var(--ink-3); }
+
+.slide > h2 { font-size: 31pt; line-height: 1.14; letter-spacing: -.028em; max-width: 1128px; }
+.slide__body { flex: 1; min-height: 0; margin-top: 34px; display: flex; flex-direction: column; justify-content: center; }
+.slide__body > * + *, .column > * + * { margin-top: 24px; } .slide__body > h3, .column > h3 { font-size: 18pt; }
+.slide__body > p { max-width: 960px; } .slide__body li + li { margin-top: 14px; } .slide__body ul, .slide__body ol { padding-left: 30px; }
+.slide__body > :is(ul, ol), .column > :is(ul, ol) { font-size: 20pt; } .column > h3 { font-size: 22pt; }
+.columns { gap: 64px; align-items: center; } figure { width: 100%; } .plot { width: 100%; }
+figcaption { font-size: 12.5pt; margin-top: 16px; }
+figure.image img { max-height: 500px; } figure.d2 > svg { margin: 0 auto; max-height: 430px; }
+td { padding: 14px 24px 14px 0; } th { padding: 0 24px 10px 0; } .badge { font-size: 12.5pt; }
+.stats dd { font-size: 62pt; } .stats dt { font-size: 18pt; margin-top: 12px; } .stats > div { padding-right: 32px; } .stats > div + div { padding-left: 36px; }
+.callout { grid-template-columns: 26px 1fr; gap: 18px; padding: 24px 28px; } .callout .icon { width: 26px; height: 26px; margin-top: 2px; }
+pre { padding: 28px 32px; }
+
+/* Une phrase seule : elle prend toute la place. */
+.slide--phrase { justify-content: center; } .slide--phrase > h2 { font-size: 48pt; line-height: 1.1; letter-spacing: -.035em; max-width: 1040px; }
+.slide--phrase .slide__body { flex: none; margin-top: 30px; } .slide--phrase .slide__body > p { font-size: 21pt; max-width: 900px; }
+
+.slide--titre .cover__main, .slide--partie .cover__main { margin: auto 0; max-width: 860px; }
+.slide--titre h1 { font-size: 54pt; line-height: 1.05; } .slide--titre .cover__type { font-size: 16pt; margin-bottom: 20px; }
+.slide--titre .lead { font-size: 21pt; line-height: 1.45; margin-top: 28px; max-width: 760px; }
+.slide--titre .logo, .slide--titre .cover__main, .slide--titre .facts { position: relative; }
+.slide--titre .facts { gap: 56px; } .slide--titre .facts dt { font-size: 11.5pt; } .slide--titre .facts dd { font-size: 14pt; margin-top: 4px; }
+.slide--titre .cover__mark, .slide--partie .cover__mark { display: block; position: absolute; }
+.slide--partie { background: var(--ink); } .slide--partie h1 { position: relative; color: #fff; font-size: 50pt; line-height: 1.08; max-width: 800px; }
+.slide--partie .cover__mark { opacity: .07; } .slide--partie .slide__foot { color: rgb(255 255 255 / .6); }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .slide { transition: opacity .28s ease; }
+  .slide.on :is(h1, h2, .lead, .cover__type, .facts, .slide__body > *) { animation: entre .55s cubic-bezier(.22, 1, .36, 1) backwards; }
+  .slide.on :is(.lead, .slide__body > :nth-child(1)) { animation-delay: .07s; } .slide.on :is(.facts, .slide__body > :nth-child(n + 2)) { animation-delay: .14s; }
+  @keyframes entre { from { opacity: 0; transform: translateY(14px); } }
+}
+@media print {
+  html, body { height: auto; overflow: visible; background: none; }
+  .stage { position: static; transform: none; height: auto; overflow: visible; }
+  .slide { position: relative; inset: auto; width: 1280px; height: 720px; visibility: visible; opacity: 1; break-after: page; break-inside: avoid; } .slide:last-child { break-after: auto; }
+}

@@ -1,15 +1,15 @@
 ---
 name: doc
 description: >-
-  Produire un document PDF propre et professionnel : note, spec, rapport, compte rendu, étude,
-  récap pour un client ou la direction. À utiliser dès que l'utilisateur demande un PDF ou un
-  document à envoyer, imprimer ou présenter. Thèmes : Eduvia, Qumul, Studio 4S, Arthur (perso). Pas pour les documents
+  Produire un document PDF ou une présentation propre et professionnelle : note, spec, rapport,
+  compte rendu, étude, slides, deck, pitch. À utiliser dès que l'utilisateur demande un PDF, un
+  document à envoyer ou imprimer, ou des slides. Thèmes : Eduvia, Qumul, Studio 4S, Arthur (perso). Pas pour les documents
   officiels générés par une application (factures, attestations), ni pour un simple message.
 ---
 
 # Doc
 
-Tu écris du Markdown, `render.ts` fait la mise en page. Le style vit dans le thème : jamais de HTML ni de CSS dans le document.
+Tu écris du Markdown, `render.ts` fait la mise en page : un PDF, ou une présentation avec `format: slides`. Pars d'un exemple de `examples/` : un document par thème, et `slides.md`. Le style vit dans le thème : jamais de HTML ni de CSS dans le document.
 
 | Thème | Pour |
 |---|---|
@@ -81,6 +81,16 @@ series: [{ name: En retard, type: line, data: [12, 8, 3] }]
 - Un tableau pour comparer, un graphique pour une évolution ou une répartition, un schéma pour un lien. Rien deux fois.
 - Encadrés rares : un ou deux par document. Pas d'encadré dans un encadré.
 
+### Présentation
+
+`format: slides` dans l'en-tête, puis :
+
+- `# Titre` : diapo de partie, sur fond sombre. `## Titre` : une diapo. Un `##` seul, ou suivi d'une phrase, devient une diapo « phrase », en grand.
+- Mêmes blocs que pour un document. `summary`, `toc`, `cover` et `\page` n'y servent pas.
+- Une idée par diapo, et le titre la dit : « Le taux monte chaque mois », pas « Taux de réponse ». Trois à cinq lignes au plus. Trop plein : deux diapos, jamais un texte plus petit.
+- Varie : chiffres, graphique, schéma, phrase. Trois listes de suite, c'est un document.
+- Sortie : un fichier HTML autonome à projeter (flèches ou clic, `F` pour le plein écran) et le même en PDF à envoyer.
+
 ## 3. Rendre et regarder
 
 ```bash
@@ -93,7 +103,7 @@ Ouvre **chaque** page et corrige : page presque vide, titre seul en bas, tableau
 
 ## 4. Livrer
 
-Le chemin du PDF, le nombre de pages, et ce que tu as décidé ou ajouté au-delà de la demande. Garde le Markdown à côté pour les retouches.
+Le chemin du PDF (et du HTML pour une présentation), le nombre de pages, et ce que tu as décidé ou ajouté au-delà de la demande. Garde le Markdown à côté pour les retouches.
 
 ## Ajouter un thème
 
@@ -103,4 +113,4 @@ Copie le thème le plus proche dans `themes/` et reprends la charte de la marque
 - `theme.css` : couleurs, taille du logo, place du motif de couverture.
 - `logo.svg`, `mark.svg` (grand motif pâle de la couverture), `diagram.d2`.
 
-La mise en page reste dans `base.css`. Vérifie une couverture, un tableau, un graphique et un schéma.
+La mise en page reste dans `base.css`. Ajoute `examples/<thème>.md`, avec des données inventées, et regarde son rendu ainsi que celui de `slides.md` dans ce thème.
