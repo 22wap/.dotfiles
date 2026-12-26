@@ -13,8 +13,8 @@ Personal dotfiles managed with [GNU Stow](https://www.gnu.org/software/stow/).
 | `zed` | Zed editor settings, keymaps, tasks | macOS, Arch |
 | `git` | Git config + global ignore | all |
 | `herdr` | herdr (TUI) config + herdr-app keys & settings. Les mods herdr-app d'Eduvia (`eduvia-servers`, …) vivent dans le repo eduvia : `tools/herdr/install.sh`. | all |
-| `claude` | Global `CLAUDE.md` + Codex/OMP/Antigravity `AGENTS.md` + skills (`seafile`, `dolibarr`, `vikunja`, `2brain`, …) + local MCP servers | all |
-| `2stack` | How I work with agents, on every project: skills `brief` (restate and frame a task before starting) and `bro` (say it again simply, after [pstack](https://github.com/cursor/plugins/tree/main/pstack), MIT) | all |
+| `claude` | Global `CLAUDE.md` + Codex/OMP/Antigravity `AGENTS.md` + skills (`seafile`, `dolibarr`, …) + local MCP servers | all |
+| `2stack` | How I work with agents, on every project: skills `brief` (restate and frame a task before starting), `prove` (use the change for real before calling it done) and `bro` (say it again simply, after [pstack](https://github.com/cursor/plugins/tree/main/pstack), MIT) | all |
 | `omp` | OMP settings: `~/.omp/agent/config.yml` (+ `AGENTS.md` link); a profile's settings go in `omp/.omp/profiles/<name>/agent/`. **Never `models.yml`** (ignored by git and stow) | all |
 | `antigravity` | `~/.gemini/config` links to the shared `AGENTS.md` and skills | all |
 | `nvim` | LazyVim tuned for Eduvia (see `nvim/README.md`) | all |
@@ -96,7 +96,7 @@ always knows Arthur's context (identity, projects, decisions, preferences) and h
 drop reports/temp files instead of polluting code repos.
 
 - **Storage** : a dedicated Seafile library `2brain`, auto-synced on **every** machine like `secrets` and exposed at **`~/2brain`**. Writes propagate in seconds. History lives in a git repo kept outside the library (`~/.local/share/2brain.git`, auto-commits from one machine). Throwaway work goes to `~/2brain-scratch/` (local, never synced).
-- **Canonical contract** : `~/2brain/START.md`. Per-agent files are thin pointers: the `2brain` block in `CLAUDE.md`, the same in Codex/OMP `AGENTS.md`, and the `2brain` skill.
+- **Canonical contract** : `~/2brain/START.md`. Per-agent files are thin pointers: the `2brain` block in `CLAUDE.md`, and the same in Codex/OMP `AGENTS.md`.
 - **Structure (v2, 2026-11-28)** : notes are filed by *nature*, never by subject. Subjects are connected with `[[links]]`, and it opens as an Obsidian vault.
   - Core: `profile/` (always loaded), `index.md` (generated map).
   - Hubs: `projects/<slug>.md`, with deliverables in `projects/<slug>/reports/`.
