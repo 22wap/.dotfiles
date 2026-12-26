@@ -51,6 +51,7 @@ df_stow -v
 _hook platform_post_stow
 
 df_step "Linking agent config (OMP skills, AGENTS.md)..."
+df_2stack
 df_link_agents
 
 df_seafile

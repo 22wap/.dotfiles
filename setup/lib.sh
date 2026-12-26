@@ -17,10 +17,10 @@ df_platform() {
 
 df_packages() {   # stow packages for the current platform, in stow order
   case "$(df_platform)" in
-    macos)  echo "zsh tmux ghostty zed git karabiner claude 2stack omp antigravity nvim bin cli herdr ssh" ;;
-    arch)   echo "zsh tmux ghostty kitty zed git claude 2stack omp antigravity hypr nvim bin cli herdr ssh omarchy" ;;
+    macos)  echo "zsh tmux ghostty zed git karabiner claude omp antigravity nvim bin cli herdr ssh" ;;
+    arch)   echo "zsh tmux ghostty kitty zed git claude omp antigravity hypr nvim bin cli herdr ssh omarchy" ;;
     # Headless server subset — GUI packages (ghostty, kitty, zed, hypr, keyd, karabiner) are intentionally excluded.
-    debian) echo "zsh tmux git claude 2stack omp antigravity nvim bin cli herdr ssh" ;;
+    debian) echo "zsh tmux git claude omp antigravity nvim bin cli herdr ssh" ;;
     *) return 1 ;;
   esac
 }
@@ -76,6 +76,22 @@ df_stow() {   # idempotent restow of every package; pass -v for verbose stow
     df_info "$pkg"
     stow ${verbose[@]+"${verbose[@]}"} --dir="$DOTFILES_DIR" --target="$HOME" --restow "$pkg"
   done
+}
+
+# ── 2stack (skills shared across projects, its own public repo) ─────────
+# Clone in ~/.2stack, fast-forwarded by `dotfiles sync`. Never auto-committed: work there is
+# committed on purpose. Links go to ~/.claude/skills, next to the stowed ones.
+STACK_DIR="$HOME/.2stack"
+df_2stack() {
+  if [ ! -d "$STACK_DIR/.git" ]; then
+    df_step "Installing 2stack..."
+    git clone --quiet https://github.com/22wap/2stack "$STACK_DIR" || { df_warn "2stack clone skipped (network?)"; return 0; }
+    # Read over https everywhere; push over ssh from the machines that can.
+    git -C "$STACK_DIR" remote set-url --push origin git@github.com:22wap/2stack.git
+  elif ! git -C "$STACK_DIR" pull --ff-only --quiet 2>/dev/null; then
+    df_warn "2stack not updated: network, or local work to push in ~/.2stack"
+  fi
+  "$STACK_DIR/install.sh" "$HOME/.claude/skills"
 }
 
 # ── Agent links (non-stow) ─────────────────────────────────────────────

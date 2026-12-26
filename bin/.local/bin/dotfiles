@@ -130,6 +130,20 @@ check_agents() {
   done
 }
 
+check_2stack() {
+  section "2stack"
+  local d="$HOME/.2stack" n ab
+  [ -d "$d/.git" ] || { fail "~/.2stack missing — dotfiles sync"; return; }
+  n=$(git -C "$d" status --porcelain | wc -l)
+  if [ "$n" -gt 0 ]; then warn "$n uncommitted change(s) in ~/.2stack"; else ok "clean"; fi
+  ab=$(git -C "$d" rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0)
+  [ "$ab" -gt 0 ] && warn "$ab commit(s) not pushed — git -C ~/.2stack push"
+  for n in "$d"/skills/*/; do
+    n=$(basename "$n")
+    [ "$(readlink -f "$HOME/.claude/skills/$n")" = "$d/skills/$n" ] || warn "$n: skill not linked — dotfiles sync"
+  done
+}
+
 check_repo() {
   section "Repo"
   cd "$DOTFILES_DIR" || return
@@ -182,6 +196,7 @@ cmd_doctor() {
   printf '%sdotfiles doctor%s  %s%s%s\n' "$B" "$R" "$D" "$DOTFILES_DIR" "$R"
   check_stow
   check_agents
+  check_2stack
   check_repo
   [ "${1:-}" = --quick ] || { check_tools; check_shell; }
   echo
@@ -280,6 +295,7 @@ cmd_sync() {
     _notify "restow failed: dotfiles doctor"
     return 1
   fi
+  df_2stack
   df_link_agents
   df_hooks
   [ "$auto" = 1 ] || cmd_doctor --quick
