@@ -42,6 +42,9 @@ path=($HOME/.local/bin $path)
 [[ -r ~/.zshrc.local ]] && source ~/.zshrc.local
 # omp disables images inside herdr unless forced; herdr relays kitty graphics to the outer terminal
 [[ -n $HERDR_ENV ]] && export PI_FORCE_IMAGE_PROTOCOL=kitty
+# omp skips tui.resizeScrollback=rebuild inside herdr: text written in a narrow window stayed
+# narrow once widened. 0 redraws the whole history at the new width.
+[[ -n $HERDR_ENV || -n $HC_TERMINAL_ID ]] && export PI_TUI_RESIZE_IN_PLACE=0
 
 # >>> omp profile alias: omp4s >>>
 omp4s() {
